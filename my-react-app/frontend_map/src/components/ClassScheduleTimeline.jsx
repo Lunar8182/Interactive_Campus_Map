@@ -288,6 +288,7 @@ export default function ClassScheduleTimeline({
   parseRoomFloor,
   onLocateClass,
   onRemoveClass,
+  emptyStateMessage = "Search above to add classes.",
 }) {
   const [viewMode, setViewMode] = useState("timeline");
   const [selectedClassId, setSelectedClassId] = useState(null);
@@ -384,7 +385,7 @@ export default function ClassScheduleTimeline({
 
       {savedClasses.length === 0 ? (
         <div className="border border-dashed border-gray-300 rounded-lg bg-gray-50/70 p-6 text-center text-xs text-gray-500">
-          No classes saved for <span className="font-bold text-emu-dark">{termLabel || "this semester"}</span> yet. Search above to add classes.
+          No classes saved for <span className="font-bold text-emu-dark">{termLabel || "this semester"}</span> yet. {emptyStateMessage}
         </div>
       ) : viewMode === "timeline" ? (
         <>

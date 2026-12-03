@@ -1,0 +1,27 @@
+{
+  "academicYear": "2026-2027",
+  "generatedAt": "2026-12-03T18:59:14.714Z",
+  "sourceUrl": "https://experience.elluciancloud.com/wcc/page/001G000000iHn4kIAC/wcc/solution-section-catalog/browse-sections/202701",
+  "sourceSectionCount": 1434,
+  "terms": [
+    {
+      "term": "202701",
+      "termDesc": "Winter 2027",
+      "file": "classes-202701.json",
+      "totalSections": 1434,
+      "counts": {
+        "campus": 0,
+        "online": 570,
+        "tba": 0,
+        "off-campus": 10,
+        "unmapped": 854
+      },
+      "statusCounts": {
+        "Open": 844,
+        "Waitlist": 485,
+        "Closed": 79,
+        "Permission": 26
+      }
+    }
+  ]
+}

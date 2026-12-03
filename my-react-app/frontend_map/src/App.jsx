@@ -2134,6 +2134,16 @@ export default function App() {
                   <p className="text-xs text-gray-700 my-2 leading-relaxed">
                     {spot.highlights}
                   </p>
+                  {spot.sourceUrl && (
+                    <a
+                      href={spot.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-emu-green hover:underline"
+                    >
+                      Official details
+                    </a>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
                     <div className="space-y-0.5">
                       <p className="font-semibold text-emu-green flex items-center">
@@ -2178,6 +2188,12 @@ export default function App() {
               schoolSchedules[selectedCatalogTerm] || [];
             const schoolCatalog = catalogBySchool[selectedSchoolId] || {};
             const canSearchCatalog = Boolean(selectedSchool.catalog?.indexUrl);
+            const catalogResources = selectedSchool.catalog?.resources || [];
+            const emptyClassScheduleMessage = canSearchCatalog
+              ? "Search above to add classes."
+              : catalogResources.length > 0
+                ? "Use the official course resources above; in-app class entry is not configured."
+                : "In-app class entry is not configured for this school yet.";
 
             return (
             <div className="space-y-5 pb-20">
@@ -2254,9 +2270,32 @@ export default function App() {
                 )}
                 {!canSearchCatalog && (
                   <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
-                    A {selectedSchool.shortName} class catalog is not configured yet.
-                    Add an authorized data source before importing course information.
+                    In-app {selectedSchool.shortName} course search is not configured.
+                    {catalogResources.length > 0
+                      ? " Use the official resources below to browse courses."
+                      : " An authorized data source is needed before course information can be imported."}
                   </p>
+                )}
+
+                {catalogResources.length > 0 && (
+                  <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                    {catalogResources.map((resource) => (
+                      <a
+                        key={resource.url}
+                        href={resource.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg border border-gray-200 bg-gray-50 p-3 hover:border-green-300 hover:bg-green-50"
+                      >
+                        <span className="block text-xs font-bold text-emu-dark">
+                          {resource.label}
+                        </span>
+                        <span className="mt-1 block text-[11px] text-gray-600">
+                          {resource.description}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
                 )}
 
                 {canSearchCatalog &&
@@ -2307,6 +2346,12 @@ export default function App() {
                                 <span className="text-[10px] text-gray-400">
                                   CRN {sec.crn}
                                 </span>
+                                {sec.status &&
+                                  sec.status.toLowerCase() !== "open" && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">
+                                      {sec.status}
+                                    </span>
+                                  )}
                                 {sec.isOnline ? (
                                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
                                     Online
@@ -2419,6 +2464,7 @@ export default function App() {
                   savedClasses={activeTermClasses}
                   termLabel={activeTermMeta.termDesc}
                   parseRoomFloor={selectedSchoolData.parseRoomFloor}
+                  emptyStateMessage={emptyClassScheduleMessage}
                   onLocateClass={(cls) =>
                     handleLocateItem(
                       cls.lng,
@@ -2515,6 +2561,30 @@ export default function App() {
                   </div>
                 </div>
 
+                {activeAttractions.some((attr) => attr.sourceUrl) && (
+                  <div
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                    aria-label="Official attraction sources"
+                  >
+                    <span className="font-semibold text-gray-600">
+                      Official sources:
+                    </span>
+                    {activeAttractions
+                      .filter((attr) => attr.sourceUrl)
+                      .map((attr) => (
+                        <a
+                          key={attr.id}
+                          href={attr.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-emu-green hover:underline"
+                        >
+                          {attr.name}
+                        </a>
+                      ))}
+                  </div>
+                )}
+
                 {activeAttractions.map((attr) => {
                   const isSelected = selectedAttractionId === attr.id;
                   return (
@@ -2607,6 +2677,16 @@ export default function App() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-700 my-2 leading-relaxed">{poi.desc}</p>
+                  {poi.sourceUrl && (
+                    <a
+                      href={poi.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-emu-green hover:underline"
+                    >
+                      Official details
+                    </a>
+                  )}
                   <div className="flex justify-end pt-2 border-t border-gray-100">
                     <button
                       onClick={() =>

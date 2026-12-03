@@ -472,6 +472,7 @@ export default function App() {
   const [newClassForm, setNewClassForm] = useState({
     course: "",
     building: "Pray-Harrold",
+    room: "",
     time: "TR 11:00 AM",
   });
 
@@ -1494,6 +1495,9 @@ export default function App() {
         ? null
         : EMU_ACADEMIC_BUILDINGS.find((b) => b.name === newClassForm.building) ||
           EMU_ACADEMIC_BUILDINGS[0];
+    const trimmedRoom =
+      isSpecialOnline || isSpecialTba ? "" : (newClassForm.room || "").trim();
+    const normalizedRoom = trimmedRoom ? trimmedRoom.toUpperCase() : null;
 
     classSeqRef.current += 1;
     const newEntry = {
@@ -1501,6 +1505,7 @@ export default function App() {
       term: selectedCatalogTerm,
       course: newClassForm.course.trim().toUpperCase(),
       building: isSpecialOnline ? "Online" : isSpecialTba ? "TBA" : buildingObj.name,
+      room: normalizedRoom,
       time:
         newClassForm.time.trim() ||
         (isSpecialOnline ? "Online (Asynchronous)" : isSpecialTba ? "TBA" : "TBD"),
@@ -1518,9 +1523,17 @@ export default function App() {
       [selectedCatalogTerm]: [...currentTermClasses, newEntry],
     };
 
-    setNewClassForm({ course: "", building: "Pray-Harrold", time: "TR 11:00 AM" });
+    setNewClassForm({
+      course: "",
+      building: "Pray-Harrold",
+      room: "",
+      time: "TR 11:00 AM",
+    });
     await persistTermSchedules(updatedSchedulesByTerm);
-    await awardXP(15, `Added ${newEntry.course} (${newEntry.building})! +15 XP!`);
+    await awardXP(
+      15,
+      `Added ${newEntry.course}${newEntry.room ? ` (${newEntry.building} ${newEntry.room})` : ` (${newEntry.building})`}! +15 XP!`
+    );
   };
 
   const handleAddCatalogSection = async (sec) => {
@@ -2173,7 +2186,7 @@ export default function App() {
                 {showManualClassForm && (
                   <form
                     onSubmit={handleAddClass}
-                    className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3 pt-2 border-t border-gray-100"
+                    className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 pt-2 border-t border-gray-100"
                   >
                     <input
                       type="text"
@@ -2187,9 +2200,16 @@ export default function App() {
                     />
                     <select
                       value={newClassForm.building}
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, building: e.target.value })
-                      }
+                      onChange={(e) => {
+                        const nextBuilding = e.target.value;
+                        const isSpecial =
+                          nextBuilding === "Online" || nextBuilding === "TBA";
+                        setNewClassForm({
+                          ...newClassForm,
+                          building: nextBuilding,
+                          room: isSpecial ? "" : newClassForm.room,
+                        });
+                      }}
                       className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
                     >
                       {EMU_ACADEMIC_BUILDINGS.map((b) => (
@@ -2200,6 +2220,19 @@ export default function App() {
                       <option value="Online">Online (No Physical Building)</option>
                       <option value="TBA">TBA (Location Pending)</option>
                     </select>
+                    <input
+                      type="text"
+                      placeholder="Room (optional, e.g. 503)"
+                      value={newClassForm.room}
+                      disabled={
+                        newClassForm.building === "Online" ||
+                        newClassForm.building === "TBA"
+                      }
+                      onChange={(e) =>
+                        setNewClassForm({ ...newClassForm, room: e.target.value })
+                      }
+                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                    />
                     <input
                       type="text"
                       placeholder="Days/Time"

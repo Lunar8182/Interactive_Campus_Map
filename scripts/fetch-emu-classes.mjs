@@ -337,6 +337,7 @@ function normalizeSection(raw, buildingsMap, unmappedTracker) {
   }
 
   return {
+    schoolId: "emu",
     crn,
     classId: `${subject} ${courseNumber}`.trim(),
     subject,
@@ -445,7 +446,7 @@ async function main() {
     indexTerms.push({
       term: termObj.code,
       termDesc: termObj.description,
-      file: `data/${fileName}`,
+      file: fileName,
       totalSections: sections.length,
       counts,
     });

@@ -285,6 +285,7 @@ function getLocationBadge(cls) {
 export default function ClassScheduleTimeline({
   savedClasses,
   termLabel,
+  parseRoomFloor,
   onLocateClass,
   onRemoveClass,
 }) {
@@ -575,6 +576,7 @@ export default function ClassScheduleTimeline({
                   <BuildingFloorWidget
                     building={detailBuilding}
                     room={detailRoom}
+                    parseRoomFloor={parseRoomFloor}
                   />
                 )}
 

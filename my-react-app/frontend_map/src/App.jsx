@@ -50,7 +50,7 @@ import {
   Navigation,
 } from "lucide-react";
 import ClassScheduleTimeline from "./components/ClassScheduleTimeline";
-import { ATTRACTION_REGIONS, ATTRACTIONS_BY_REGION } from "./data/attractions";
+import { SCHOOL_DATA, SCHOOLS } from "./data";
 import "./App.css";
 
 const firebaseConfig = {
@@ -67,288 +67,83 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = "emu-campus-portal";
+const EMU_DATA = SCHOOL_DATA.emu;
 
-const CAMPUS_VIEWS = {
-  "Eastern Michigan University": { center: [-83.6255, 42.2498], zoom: 15.5 },
-  "Main Campus": { center: [-83.6248, 42.2495], zoom: 16.5 },
-  "West Campus": { center: [-83.6465, 42.2548], zoom: 16.5 },
-};
+function createSharedSchoolMap(schools, WebMap, FeatureLayer) {
+  const baseSchool = schools.find((school) => school.map.type === "webmap");
+  if (!baseSchool) {
+    throw new Error("A school with a WebMap is required as the shared ArcGIS map.");
+  }
 
-const VERIFIED_EMU_COORDS = {
-  "rynearson stadium": { lng: -83.6473, lat: 42.2558 },
-  "george gervin gameabove center": { lng: -83.6458, lat: 42.2536 },
-  "gameabove center": { lng: -83.6458, lat: 42.2536 },
-  "emu student center": { lng: -83.6273, lat: 42.2507 },
-  "student center": { lng: -83.6273, lat: 42.2507 },
-  "the commons": { lng: -83.6266, lat: 42.2518 },
-  "commons": { lng: -83.6266, lat: 42.2518 },
-  "bruce t. halle library": { lng: -83.6256, lat: 42.2473 },
-  "halle library": { lng: -83.6256, lat: 42.2473 },
-  "hall-e": { lng: -83.6256, lat: 42.2473 },
-  "library": { lng: -83.6256, lat: 42.2473 },
-  "eastern eateries": { lng: -83.6275, lat: 42.2496 },
-  "eateries": { lng: -83.6275, lat: 42.2496 },
-  "crossroads marketplace": { lng: -83.6258, lat: 42.2454 },
-  "crossroads": { lng: -83.6258, lat: 42.2454 },
-  "pray-harrold": { lng: -83.6223, lat: 42.2494 },
-  "sill hall": { lng: -83.6193, lat: 42.2484 },
-  "strong hall": { lng: -83.6258, lat: 42.2492 },
-  "mark jefferson science complex": { lng: -83.6263, lat: 42.2481 },
-  "mark jefferson": { lng: -83.6263, lat: 42.2481 },
-  "owen building": { lng: -83.6163, lat: 42.2414 },
-  "owen college of business": { lng: -83.6163, lat: 42.2414 },
-  "pease auditorium": { lng: -83.6197, lat: 42.2465 },
-  "mckenny hall": { lng: -83.6214, lat: 42.2464 },
-  "university park": { lng: -83.6247, lat: 42.2494 },
-  "rec/im": { lng: -83.6285, lat: 42.2533 },
-  "snow health center": { lng: -83.6278, lat: 42.2476 },
-  "public safety": { lng: -83.6312, lat: 42.2548 },
-  "parking structure": { lng: -83.6286, lat: 42.2498 },
-};
+  const map = new WebMap({ portalItem: { id: baseSchool.map.itemId } });
+  const layersBySchool = Object.fromEntries(
+    schools.map((school) => [
+      school.id,
+      (school.map.featureLayers || []).map(
+        (layerConfig) => new FeatureLayer({ ...layerConfig, visible: false })
+      ),
+    ])
+  );
+  return { map, layersBySchool, baseSchoolId: baseSchool.id };
+}
 
-const SEED_EVENTS = [
-  {
-    seedId: "seed_event_1",
-    title: "EMU Game Day Tailgate",
-    time: "2026-11-14T12:00",
-    location: "Rynearson Stadium",
-    lng: -83.6473,
-    lat: 42.2558,
-    badge: "Sports",
-    attendingCount: 142,
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/WaltDrone4_081524.jpg/960px-WaltDrone4_081524.jpg",
-    desc: "Come support the Eagles at The Factory! Free food, live DJ music, and lawn games before kickoff.",
-  },
-  {
-    seedId: "seed_event_2",
-    title: "Student Center Pizza Night",
-    time: "2026-11-18T18:00",
-    location: "EMU Student Center",
-    lng: -83.6273,
-    lat: 42.2507,
-    badge: "Free Food",
-    attendingCount: 89,
-    image:
-      "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80",
-    desc: "Meet fellow Eagles and enjoy free pizza hosted by EMU Student Government on the 1st floor patio.",
-  },
-  {
-    seedId: "seed_event_3",
-    title: "Halle Library Late-Night Study Jam",
-    time: "2026-11-20T20:00",
-    location: "Bruce T. Halle Library",
-    lng: -83.6256,
-    lat: 42.2473,
-    badge: "Academic",
-    attendingCount: 64,
-    image:
-      "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=80",
-    desc: "Complimentary coffee, study snacks, and drop-in peer tutoring ahead of finals week.",
-  },
-];
+function setActiveSchoolLayers(layersBySchool, schoolId) {
+  Object.entries(layersBySchool).forEach(([id, layers]) => {
+    layers.forEach((layer) => {
+      layer.visible = id === schoolId;
+    });
+  });
+}
 
-const SEED_REQUESTS = [
-  {
-    seedId: "seed_req_1",
-    title: "Eagles Esports Rocket League Open",
-    time: "2026-11-21T17:30",
-    location: "Sill Hall",
-    lng: -83.6193,
-    lat: 42.2484,
-    badge: "Social",
-    submittedBy: "Alex M. (Computer Science)",
-    image:
-      "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=80",
-    desc: "3v3 campus Rocket League tournament open to all EMU students with prizes for top teams.",
-  },
-  {
-    seedId: "seed_req_2",
-    title: "Sunset Yoga at University Park",
-    time: "2026-11-22T16:30",
-    location: "University Park",
-    lng: -83.6247,
-    lat: 42.2494,
-    badge: "Social",
-    submittedBy: "Maya R. (Rec/IM Wellness)",
-    image:
-      "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&q=80",
-    desc: "Unwind by the campus lake with a beginner-friendly guided yoga session. Mats provided!",
-  },
-  {
-    seedId: "seed_req_3",
-    title: "Ypsi Student Startup Pitch Night",
-    time: "2026-11-24T18:30",
-    location: "Owen Building",
-    lng: -83.6163,
-    lat: 42.2414,
-    badge: "Academic",
-    submittedBy: "Jordan T. (College of Business)",
-    image:
-      "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=600&q=80",
-    desc: "Pitch your business idea in 3 minutes to local Ypsilanti founders and EMU faculty mentors.",
-  },
-];
+function configureSchoolMap(
+  map,
+  attractionsLayer,
+  layersBySchool,
+  baseSchoolId,
+  getActiveSchoolId
+) {
+  const configureLayers = () => {
+    const baseLayers = map.layers.toArray();
+    const baseConfiguredLayers = layersBySchool[baseSchoolId] || [];
+    baseConfiguredLayers.forEach((layer) => map.add(layer));
+    layersBySchool[baseSchoolId] = [
+      ...baseLayers,
+      ...baseConfiguredLayers,
+    ];
+    Object.entries(layersBySchool).forEach(([schoolId, layers]) => {
+      if (schoolId !== baseSchoolId) {
+        layers.forEach((layer) => map.add(layer));
+      }
+    });
+    setActiveSchoolLayers(layersBySchool, getActiveSchoolId());
+    if (!map.layers.includes(attractionsLayer)) {
+      map.add(attractionsLayer);
+    }
+    map.allLayers.forEach((layer) => {
+      if (layer.type === "feature" && !layer.popupTemplate) {
+        layer.when(() => {
+          const nameField = (layer.fields || []).find(
+            (field) =>
+              field.type === "string" &&
+              !/globalid|shape|objectid/i.test(field.name)
+          );
+          if (nameField) {
+            layer.popupTemplate = {
+              title: `{${nameField.name}}`,
+              content: "{*}",
+            };
+          }
+        });
+      }
+    });
+  };
 
-const EMU_FOOD_LOCATIONS = [
-  {
-    id: "food-1",
-    name: "The Commons",
-    address: "900 Oakwood St, Ypsilanti, MI",
-    hours: "7:00 AM – 9:00 PM",
-    payment: "Meal Swipes • Dining Dollars • Card",
-    highlights:
-      "All-you-care-to-eat dining hall with rotating global stations, brick-oven pizza, and allergen-friendly kitchen.",
-    tag: "Dining Hall",
-    lng: -83.6266,
-    lat: 42.2518,
-  },
-  {
-    id: "food-2",
-    name: "Student Center",
-    address: "900 Oakwood St (1st Floor)",
-    hours: "7:30 AM – 10:00 PM",
-    payment: "Dining Dollars • Flex • Card",
-    highlights:
-      "Features Starbucks, Panda Express, Wendy’s, Smashburger, and Boar’s Head Deli.",
-    tag: "Food Court",
-    lng: -83.6273,
-    lat: 42.2507,
-  },
- 
-  {
-    id: "food-4",
-    name: "Crossroads Marketplace",
-    address: "850 W Cross St",
-    hours: "9:00 AM – 12:00 AM",
-    payment: "Meal Exchange • Dining Dollars • Card",
-    highlights:
-      "Late-night campus market with hot grill specials, smoothies, snacks, and grocery essentials.",
-    tag: "Marketplace",
-    lng: -83.6258,
-    lat: 42.2454,
-  },
-  {
-    id: "food-5",
-    name: "Eastern Eateries",
-    address: "850 W Circle Dr",
-    hours: "11:00 AM – 11:00 PM",
-    payment: "Meal Exchange • Dining Dollars",
-    highlights:
-      "Popular residence hall eatery serving custom subs, flatbreads, wings, and baked treats.",
-    tag: "Eatery",
-    lng: -83.6275,
-    lat: 42.2496,
-  },
-];
-
-const EMU_ACADEMIC_BUILDINGS = [
-  {
-    id: "class-1",
-    name: "Pray-Harrold",
-    code: "PH",
-    departments:
-      "College of Arts & Sciences • Communication • History • Economics • English",
-    rooms: "Floors 1–7 (Rooms 101–714)",
-    desc: "EMU’s largest classroom building located right on the central campus quad.",
-    lng: -83.6223,
-    lat: 42.2494,
-  },
-  {
-    id: "class-2",
-    name: "Sill Hall",
-    code: "SILL",
-    departments:
-      "GameAbove College of Engineering & Technology • Computer Science • Cybersecurity",
-    rooms: "Labs 102–245 • Esports Arena",
-    desc: "Recently modernized engineering and technology hub with robotics and simulation labs.",
-    lng: -83.6193,
-    lat: 42.2484,
-  },
-  {
-    id: "class-3",
-    name: "Strong Hall",
-    code: "STRG",
-    departments: "Physics & Astronomy • Geography & Geology • EMU Planetarium",
-    rooms: "Rooms 100–430 • Rooftop Observatory",
-    desc: "Home to physical sciences, GIS labs, and the iconic spherical EMU Planetarium.",
-    lng: -83.6258,
-    lat: 42.2492,
-  },
-  {
-    id: "class-4",
-    name: "Mark Jefferson Science Complex",
-    code: "MJ",
-    departments: "Biology • Chemistry • Psychology • Environmental Science",
-    rooms: "Atrium Lecture Halls • Research Wings A–D",
-    desc: "State-of-the-art science research complex featuring a five-story glass atrium and greenhouse.",
-    lng: -83.6263,
-    lat: 42.2481,
-  },
-  {
-    id: "class-5",
-    name: "Owen Building",
-    code: "OWEN",
-    departments: "Accounting • Finance • Management • Marketing • Supply Chain",
-    rooms: "Floors 1–4 • Ethos Trading Lab",
-    desc: "Located near downtown Ypsilanti, connecting business students directly with regional industry.",
-    lng: -83.6163,
-    lat: 42.2414,
-  },
-];
-
-const EMU_POIS = [
-  {
-    id: "poi-1",
-    name: "Rec/IM",
-    type: "Recreation & Fitness",
-    hours: "Mon–Fri 6:00 AM – 11:00 PM",
-    contact: "(734) 487-1338",
-    desc: "Indoor running track, weight rooms, lap pool, basketball/racquetball courts, and intramural sports.",
-    lng: -83.6285,
-    lat: 42.2533,
-  },
-  {
-    id: "poi-2",
-    name: "CAPS (Counseling & Psychological Services)",
-    type: "Health & Counseling",
-    hours: "Mon–Fri 8:00 AM – 5:00 PM",
-    contact: "(734) 487-1122",
-    desc: "University Health Services, on-site pharmacy, immunization clinic, and Counseling & Psychological Services (CAPS).",
-    lng: -83.6278,
-    lat: 42.2476,
-  },
-  {
-    id: "poi-3",
-    name: "Public Safety",
-    type: "Campus Safety",
-    hours: "24/7 Dispatch & Patrol",
-    contact: "(734) 487-1222",
-    desc: "Located at 1200 Oakwood St. Provides 24/7 emergency response, SafeWalk escorts, and lost & found.",
-    lng: -83.6312,
-    lat: 42.2548,
-  },
-  {
-    id: "poi-4",
-    name: "Parking Structure",
-    type: "Transit & Parking",
-    hours: "24/7 Access • ParkEMU",
-    contact: "(734) 487-3450",
-    desc: "Main commuter parking structure and visitor metered parking adjacent to the Student Center and McKenny.",
-    lng: -83.6286,
-    lat: 42.2498,
-  },
-  {
-    id: "poi-5",
-    name: "Halle Library",
-    type: "Library & IT Helpdesk",
-    hours: "Open 24/5 During Semesters",
-    contact: "(734) 487-0020",
-    desc: "Four floors of collaborative & quiet study spaces, University Archives, and Student IT Support Desk.",
-    lng: -83.6256,
-    lat: 42.2473,
-  },
-];
+  if (typeof map.when === "function") {
+    map.when(configureLayers);
+  } else {
+    configureLayers();
+  }
+}
 
 const NAV_TABS = [
   { id: "Events", label: "Events" },
@@ -359,51 +154,51 @@ const NAV_TABS = [
   { id: "Chats", label: "Chats" },
 ];
 
-const DEFAULT_CATALOG_TERMS = [
-  { term: "202710", termDesc: "Fall 2026" },
-  { term: "202720", termDesc: "Winter 2027" },
-];
 const DEFAULT_TERM_CODE = "202710";
-const INITIAL_FALL_CLASSES = [
-  {
-    id: "c-init-1",
-    term: "202710",
-    course: "COSC 311",
-    building: "Pray-Harrold",
-    time: "MW 10:00 AM - 11:50 AM",
-    lng: -83.6223,
-    lat: 42.2494,
-  },
-];
 
-function normalizeSchedulesByTerm(data, fallbackSchedules) {
-  const base = { "202710": [], "202720": [] };
+
+function normalizeSchedulesByTerm(schedules) {
+  if (!schedules || typeof schedules !== "object" || Array.isArray(schedules)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(schedules).map(([termKey, list]) => [
+      termKey,
+      Array.isArray(list)
+        ? list.map((cls) => ({ ...cls, term: cls.term || termKey }))
+        : [],
+    ])
+  );
+}
+
+function normalizeSchedulesBySchool(data, fallbackSchedules) {
   if (
-    data?.savedSchedulesByTerm &&
-    typeof data.savedSchedulesByTerm === "object" &&
-    !Array.isArray(data.savedSchedulesByTerm)
+    data?.savedSchedulesBySchool &&
+    typeof data.savedSchedulesBySchool === "object" &&
+    !Array.isArray(data.savedSchedulesBySchool)
   ) {
-    for (const [termKey, list] of Object.entries(data.savedSchedulesByTerm)) {
-      if (Array.isArray(list)) {
-        base[termKey] = list.map((cls) => ({
-          ...cls,
-          term: cls.term || termKey,
-        }));
-      }
-    }
-    return base;
+    return Object.fromEntries(
+      Object.entries(data.savedSchedulesBySchool).map(([schoolId, schedules]) => [
+        schoolId,
+        normalizeSchedulesByTerm(schedules),
+      ])
+    );
+  }
+
+  const emuSchedules = normalizeSchedulesByTerm(data?.savedSchedulesByTerm);
+  if (Object.keys(emuSchedules).length > 0) {
+    return { ...fallbackSchedules, emu: emuSchedules };
   }
   if (Array.isArray(data?.savedClasses)) {
+    const migratedSchedules = {};
     for (const cls of data.savedClasses) {
       const termKey = cls.term || DEFAULT_TERM_CODE;
-      if (!Array.isArray(base[termKey])) {
-        base[termKey] = [];
-      }
-      base[termKey].push({ ...cls, term: termKey });
+      if (!migratedSchedules[termKey]) migratedSchedules[termKey] = [];
+      migratedSchedules[termKey].push({ ...cls, term: termKey, schoolId: "emu" });
     }
-    return base;
+    return { ...fallbackSchedules, emu: migratedSchedules };
   }
-  return fallbackSchedules || { "202710": INITIAL_FALL_CLASSES, "202720": [] };
+  return fallbackSchedules;
 }
 
 function flattenSchedulesByTerm(schedulesByTerm) {
@@ -412,13 +207,41 @@ function flattenSchedulesByTerm(schedulesByTerm) {
   );
 }
 
+function getDefaultEventLocation(schoolData, campus) {
+  return (
+    schoolData.defaultEventLocation || {
+      name: `${campus.name} Campus`,
+      lng: campus.center[0],
+      lat: campus.center[1],
+    }
+  );
+}
+
+function getEventProfileKey(schoolId, eventId) {
+  return schoolId === "emu" ? eventId : `${schoolId}:${eventId}`;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState("Events");
-  const [selectedCampus, setSelectedCampus] = useState("Eastern Michigan University");
-  const [attractionRegion, setAttractionRegion] = useState("Campus");
+  const [selectedSchoolId, setSelectedSchoolId] = useState("emu");
+  const [selectedCampusId, setSelectedCampusId] = useState("main");
+  const [attractionRegion, setAttractionRegion] = useState(
+    EMU_DATA.attractions.regions[0]?.id || ""
+  );
   const [selectedAttractionId, setSelectedAttractionId] = useState(null);
   const [mapReady, setMapReady] = useState(false);
   const [blinkMarkerPos, setBlinkMarkerPos] = useState(null);
+  const selectedSchool = SCHOOLS.find((school) => school.id === selectedSchoolId);
+  const selectedSchoolData = SCHOOL_DATA[selectedSchoolId];
+  const selectedCampus = selectedSchool.campuses.find(
+    (campus) => campus.id === selectedCampusId
+  );
+  const campusFoodLocations = selectedSchoolData.foodLocations.filter(
+    (location) => !location.campusId || location.campusId === selectedCampusId
+  );
+  const campusPointsOfInterest = selectedSchoolData.pointsOfInterest.filter(
+    (location) => !location.campusId || location.campusId === selectedCampusId
+  );
 
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -429,18 +252,19 @@ export default function App() {
     xp: 65,
     attendingEventIds: [],
     claimedXpEventIds: [],
-    savedSchedulesByTerm: {
-      "202710": INITIAL_FALL_CLASSES,
-      "202720": [],
+    savedSchedulesBySchool: {
+      emu: {
+        "202710": EMU_DATA.initialFallClasses,
+        "202720": [],
+      },
     },
-    savedClasses: INITIAL_FALL_CLASSES,
   });
 
   const [events, setEvents] = useState(() =>
-    SEED_EVENTS.map((e) => ({ id: e.seedId, ...e }))
+    EMU_DATA.seedEvents.map((e) => ({ id: e.seedId, ...e }))
   );
   const [requests, setRequests] = useState(() =>
-    SEED_REQUESTS.map((r) => ({ id: r.seedId, ...r }))
+    EMU_DATA.seedRequests.map((r) => ({ id: r.seedId, ...r }))
   );
   const [chatMessages, setChatMessages] = useState([]);
 
@@ -450,9 +274,7 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const [buddyText, setBuddyText] = useState(
-    'Swoop here! Click an event, explore campus tabs, or hit "ATTENDING!!!" to gain XP!'
-  );
+  const [buddyText, setBuddyText] = useState(EMU_DATA.buddyTips[0]);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [meteorites, setMeteorites] = useState([]);
   const [isDestroying, setIsDestroying] = useState(false);
@@ -461,9 +283,9 @@ export default function App() {
     title: "",
     time: "2026-11-25T17:00",
     badge: "Social",
-    location: "EMU Student Center",
-    lng: -83.6273,
-    lat: 42.2507,
+    location: EMU_DATA.defaultEventLocation.name,
+    lng: EMU_DATA.defaultEventLocation.lng,
+    lat: EMU_DATA.defaultEventLocation.lat,
     image:
       "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=600&q=80",
     desc: "",
@@ -471,14 +293,14 @@ export default function App() {
 
   const [newClassForm, setNewClassForm] = useState({
     course: "",
-    building: "Pray-Harrold",
+    building: EMU_DATA.academicBuildings[0]?.name || "TBA",
     room: "",
     time: "TR 11:00 AM",
   });
 
-  const [catalogIndex, setCatalogIndex] = useState(null);
+  const [catalogIndexBySchool, setCatalogIndexBySchool] = useState({});
   const [selectedCatalogTerm, setSelectedCatalogTerm] = useState("202710");
-  const [catalogByTerm, setCatalogByTerm] = useState({});
+  const [catalogBySchool, setCatalogBySchool] = useState({});
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
   const [classSearchQuery, setClassSearchQuery] = useState("");
@@ -498,7 +320,9 @@ export default function App() {
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const mapContainerRef = useRef(null);
+  const selectedMapConfigRef = useRef({ school: selectedSchool, campus: selectedCampus });
   const webMapRef = useRef(null);
+  const schoolLayersBySchoolRef = useRef({});
   const mapViewRef = useRef(null);
   const esriModulesRef = useRef(null);
   const attractionsLayerRef = useRef(null);
@@ -507,9 +331,16 @@ export default function App() {
   const blinkSeqRef = useRef(0);
   const syncBlinkPositionRef = useRef(null);
   const mapWatchHandlesRef = useRef([]);
-  const hasSeededRef = useRef(false);
+  const seededSchoolIdsRef = useRef(new Set());
   const chatEndRef = useRef(null);
   const classSeqRef = useRef(0);
+
+  useEffect(() => {
+    selectedMapConfigRef.current = {
+      school: selectedSchool,
+      campus: selectedCampus,
+    };
+  }, [selectedSchool, selectedCampus]);
 
   useEffect(() => {
     if (!document.getElementById("arcgis-430-css")) {
@@ -528,49 +359,51 @@ export default function App() {
           "esri/WebMap",
           "esri/views/MapView",
           "esri/layers/GraphicsLayer",
+          "esri/layers/FeatureLayer",
           "esri/Graphic",
           "esri/geometry/Point",
         ],
-        (WebMap, MapView, GraphicsLayer, Graphic, Point) => {
+        (
+          WebMap,
+          MapView,
+          GraphicsLayer,
+          FeatureLayer,
+          Graphic,
+          Point
+        ) => {
           if (!mapContainerRef.current || mapViewRef.current) return;
 
-          esriModulesRef.current = { GraphicsLayer, Graphic, Point };
+          esriModulesRef.current = {
+            WebMap,
+            FeatureLayer,
+            GraphicsLayer,
+            Graphic,
+            Point,
+          };
 
-          const webMap = new WebMap({
-            portalItem: { id: "bf9349e436fd4cdca9f01a2b94390f81" },
-          });
-
+          const { campus } = selectedMapConfigRef.current;
+          const {
+            map: schoolMap,
+            layersBySchool,
+            baseSchoolId,
+          } = createSharedSchoolMap(SCHOOLS, WebMap, FeatureLayer);
+          schoolLayersBySchoolRef.current = layersBySchool;
           const attractionsLayer = new GraphicsLayer({ id: "attractions-layer" });
           attractionsLayerRef.current = attractionsLayer;
-
-          webMap.when(() => {
-            if (!webMap.layers.includes(attractionsLayer)) {
-              webMap.add(attractionsLayer);
-            }
-            webMap.allLayers.forEach((layer) => {
-              if (layer.type === "feature") {
-                layer.when(() => {
-                  const nameField = (layer.fields || []).find(
-                    (f) =>
-                      f.type === "string" &&
-                      !/globalid|shape|objectid/i.test(f.name)
-                  );
-                  if (nameField) {
-                    layer.popupTemplate = {
-                      title: `{${nameField.name}}`,
-                      content: "{*}",
-                    };
-                  }
-                });
-              }
-            });
-          });
+          configureSchoolMap(
+            schoolMap,
+            attractionsLayer,
+            layersBySchool,
+            baseSchoolId,
+            () => selectedMapConfigRef.current.school.id
+          );
 
           const view = new MapView({
             container: mapContainerRef.current,
-            map: webMap,
-            center: CAMPUS_VIEWS["Eastern Michigan University"].center,
-            zoom: CAMPUS_VIEWS["Eastern Michigan University"].zoom,
+            map: schoolMap,
+            center: campus.center,
+            zoom: campus.zoom,
+            popupEnabled: true,
           });
 
           const syncBlinkPosition = () => {
@@ -607,21 +440,18 @@ export default function App() {
             }
             const extentHandle = view.watch("extent", syncBlinkPosition);
             const sizeHandle = view.watch("size", syncBlinkPosition);
-            const popupHandle = view.popup?.watch("visible", (isVisible, wasVisible) => {
-              if (wasVisible && !isVisible) {
-                blinkTargetRef.current = null;
-                setBlinkMarkerPos(null);
-              }
-            });
             const clickHandle = view.on("click", async (event) => {
               if (!attractionsLayerRef.current) return;
               try {
-                const hit = await view.hitTest(event, { include: attractionsLayerRef.current });
+                const hit = await view.hitTest(event, {
+                  include: attractionsLayerRef.current,
+                });
                 const matched = hit.results?.find(
                   (r) => r.graphic?.attributes?.attractionId
                 );
                 if (matched) {
-                  const { attractionId, attractionName } = matched.graphic.attributes;
+                  const { attractionId, attractionName } =
+                    matched.graphic.attributes;
                   setSelectedAttractionId(attractionId);
                   if (blinkTimeoutRef.current) {
                     clearTimeout(blinkTimeoutRef.current);
@@ -646,13 +476,12 @@ export default function App() {
             mapWatchHandlesRef.current = [
               extentHandle,
               sizeHandle,
-              popupHandle,
               clickHandle,
             ].filter(Boolean);
             setMapReady(true);
           });
 
-          webMapRef.current = webMap;
+          webMapRef.current = schoolMap;
           mapViewRef.current = view;
         }
       );
@@ -701,7 +530,8 @@ export default function App() {
 
     if (activeTab !== "Attractions") return;
 
-    const list = ATTRACTIONS_BY_REGION[attractionRegion] || [];
+    const list =
+      selectedSchoolData.attractions.byRegion[attractionRegion] || [];
     const graphics = list.map((attr) => {
       const isSelected = selectedAttractionId === attr.id;
       return new Graphic({
@@ -738,7 +568,13 @@ export default function App() {
     });
 
     layer.addMany(graphics);
-  }, [activeTab, attractionRegion, selectedAttractionId, mapReady]);
+  }, [
+    activeTab,
+    attractionRegion,
+    selectedAttractionId,
+    mapReady,
+    selectedSchoolData,
+  ]);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -780,9 +616,9 @@ export default function App() {
         if (docSnap.exists()) {
           const data = docSnap.data();
           setStudentProfile((prev) => {
-            const normalizedSchedules = normalizeSchedulesByTerm(
+            const normalizedSchedules = normalizeSchedulesBySchool(
               data,
-              prev.savedSchedulesByTerm
+              prev.savedSchedulesBySchool
             );
             return {
               ...prev,
@@ -796,14 +632,15 @@ export default function App() {
               claimedXpEventIds: Array.isArray(data.claimedXpEventIds)
                 ? data.claimedXpEventIds
                 : [],
-              savedSchedulesByTerm: normalizedSchedules,
-              savedClasses: flattenSchedulesByTerm(normalizedSchedules),
+              savedSchedulesBySchool: normalizedSchedules,
             };
           });
         } else {
           const initialSchedules = {
-            "202710": INITIAL_FALL_CLASSES,
-            "202720": [],
+            emu: {
+              "202710": EMU_DATA.initialFallClasses,
+              "202720": [],
+            },
           };
           const initialProfile = {
             displayName:
@@ -815,8 +652,9 @@ export default function App() {
             xp: 65,
             attendingEventIds: [],
             claimedXpEventIds: [],
-            savedSchedulesByTerm: initialSchedules,
-            savedClasses: INITIAL_FALL_CLASSES,
+            savedSchedulesBySchool: initialSchedules,
+            savedSchedulesByTerm: initialSchedules.emu,
+            savedClasses: EMU_DATA.initialFallClasses,
           };
           await setDoc(profileDocRef, initialProfile, { merge: true });
         }
@@ -824,19 +662,50 @@ export default function App() {
       (error) => console.error("Profile listener error:", error)
     );
 
-    const eventsColRef = collection(db, "artifacts", appId, "public", "data", "events");
+    return () => unsubProfile();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setEvents(
+        selectedSchoolId === "emu"
+          ? EMU_DATA.seedEvents.map((event) => ({ id: event.seedId, ...event }))
+          : []
+      );
+      setRequests(
+        selectedSchoolId === "emu"
+          ? EMU_DATA.seedRequests.map((request) => ({
+              id: request.seedId,
+              ...request,
+            }))
+          : []
+      );
+      setChatMessages([]);
+      return;
+    }
+
+    let isActive = true;
+    const schoolData = SCHOOL_DATA[selectedSchoolId];
+    const schoolConfig = SCHOOLS.find((school) => school.id === selectedSchoolId);
+    const collections = schoolConfig.publicDataCollections;
+    const eventsColRef = collection(
+      db,
+      "artifacts",
+      appId,
+      "public",
+      "data",
+      collections.events
+    );
     const unsubEvents = onSnapshot(
       eventsColRef,
       async (snapshot) => {
-        if (snapshot.empty && !hasSeededRef.current) {
-          hasSeededRef.current = true;
-          for (const item of SEED_EVENTS) {
-            await setDoc(
-              doc(db, "artifacts", appId, "public", "data", "events", item.seedId),
-              { ...item, createdAt: Date.now() }
-            );
-          }
-          for (const reqItem of SEED_REQUESTS) {
+        if (!isActive) return;
+        if (
+          snapshot.empty &&
+          !seededSchoolIdsRef.current.has(selectedSchoolId)
+        ) {
+          seededSchoolIdsRef.current.add(selectedSchoolId);
+          for (const item of schoolData.seedEvents) {
             await setDoc(
               doc(
                 db,
@@ -844,29 +713,62 @@ export default function App() {
                 appId,
                 "public",
                 "data",
-                "event_requests",
-                reqItem.seedId
+                collections.events,
+                item.seedId
               ),
-              { ...reqItem, createdAt: Date.now() }
+              { ...item, schoolId: selectedSchoolId, createdAt: Date.now() }
             );
           }
-          return;
+          for (const reqItem of schoolData.seedRequests) {
+            await setDoc(
+              doc(
+                db,
+                "artifacts",
+                appId,
+                "public",
+                "data",
+                collections.eventRequests,
+                reqItem.seedId
+              ),
+              { ...reqItem, schoolId: selectedSchoolId, createdAt: Date.now() }
+            );
+          }
         }
-        const fixedRynearsonImg =
-          "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/WaltDrone4_081524.jpg/960px-WaltDrone4_081524.jpg";
+        if (!isActive) return;
         const loadedEvents = snapshot.docs.map((d) => {
           const data = d.data();
+          const eventImageFix = schoolData.eventImageFix;
           if (
+            eventImageFix &&
             typeof data.image === "string" &&
-            data.image.includes("google.com/imgres")
+            data.image.includes(eventImageFix.invalidSubstring)
           ) {
             updateDoc(
-              doc(db, "artifacts", appId, "public", "data", "events", d.id),
-              { image: fixedRynearsonImg }
-            ).catch(() => {});
-            return { id: d.id, ...data, image: fixedRynearsonImg };
+              doc(
+                db,
+                "artifacts",
+                appId,
+                "public",
+                "data",
+                collections.events,
+                d.id
+              ),
+              { image: eventImageFix.image }
+            ).catch((error) =>
+              console.error("Event image update error:", error)
+            );
+            return {
+              id: d.id,
+              ...data,
+              schoolId: data.schoolId || selectedSchoolId,
+              image: eventImageFix.image,
+            };
           }
-          return { id: d.id, ...data };
+          return {
+            id: d.id,
+            ...data,
+            schoolId: data.schoolId || selectedSchoolId,
+          };
         });
         loadedEvents.sort((a, b) => new Date(a.time) - new Date(b.time));
         setEvents(loadedEvents);
@@ -880,12 +782,20 @@ export default function App() {
       appId,
       "public",
       "data",
-      "event_requests"
+      collections.eventRequests
     );
     const unsubRequests = onSnapshot(
       requestsColRef,
       (snapshot) => {
-        const loadedReqs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (!isActive) return;
+        const loadedReqs = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ...data,
+            schoolId: data.schoolId || selectedSchoolId,
+          };
+        });
         loadedReqs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setRequests(loadedReqs);
       },
@@ -898,12 +808,20 @@ export default function App() {
       appId,
       "public",
       "data",
-      "campus_chats"
+      collections.chats
     );
     const unsubChats = onSnapshot(
       chatsColRef,
       (snapshot) => {
-        const loadedChats = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (!isActive) return;
+        const loadedChats = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ...data,
+            schoolId: data.schoolId || selectedSchoolId,
+          };
+        });
         loadedChats.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         setChatMessages(loadedChats);
       },
@@ -911,12 +829,12 @@ export default function App() {
     );
 
     return () => {
-      unsubProfile();
+      isActive = false;
       unsubEvents();
       unsubRequests();
       unsubChats();
     };
-  }, [user]);
+  }, [user, selectedSchoolId]);
 
   useEffect(() => {
     if (activeTab === "Chats" && chatEndRef.current) {
@@ -926,19 +844,31 @@ export default function App() {
 
   useEffect(() => {
     if (activeTab !== "Classes") return;
+    const catalogConfig = selectedSchool.catalog;
+    if (!catalogConfig?.indexUrl) {
+      setCatalogError("");
+      setCatalogLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     const loadCatalog = async () => {
       try {
         setCatalogError("");
-        let idx = catalogIndex;
+        let idx = catalogIndexBySchool[selectedSchoolId];
         if (!idx) {
           setCatalogLoading(true);
-          const res = await fetch("/data/catalog-index.json");
-          if (!res.ok) throw new Error("Failed to load class catalog index");
+          const res = await fetch(catalogConfig.indexUrl);
+          if (!res.ok) {
+            throw new Error(`Failed to load ${selectedSchool.shortName} catalog index`);
+          }
           idx = await res.json();
           if (cancelled) return;
-          setCatalogIndex(idx);
+          setCatalogIndexBySchool((prev) => ({
+            ...prev,
+            [selectedSchoolId]: idx,
+          }));
           const preferred =
             idx.terms?.find((t) => t.term === selectedCatalogTerm)?.term ||
             idx.terms?.[0]?.term;
@@ -948,23 +878,38 @@ export default function App() {
           }
         }
 
-        if (selectedCatalogTerm && !catalogByTerm[selectedCatalogTerm]) {
+        if (
+          selectedCatalogTerm &&
+          idx.terms?.some((term) => term.term === selectedCatalogTerm) &&
+          !catalogBySchool[selectedSchoolId]?.[selectedCatalogTerm]
+        ) {
           setCatalogLoading(true);
-          const termRes = await fetch(`/data/classes-${selectedCatalogTerm}.json`);
+          const term = idx.terms.find((item) => item.term === selectedCatalogTerm);
+          const indexUrl = new URL(catalogConfig.indexUrl, window.location.origin);
+          const termUrl = new URL(
+            term.file || `classes-${selectedCatalogTerm}.json`,
+            indexUrl
+          );
+          const termRes = await fetch(termUrl);
           if (!termRes.ok) {
             throw new Error(`Failed to load classes for term ${selectedCatalogTerm}`);
           }
           const termData = await termRes.json();
           if (cancelled) return;
-          setCatalogByTerm((prev) => ({
+          setCatalogBySchool((prev) => ({
             ...prev,
-            [selectedCatalogTerm]: termData.sections || [],
+            [selectedSchoolId]: {
+              ...prev[selectedSchoolId],
+              [selectedCatalogTerm]: termData.sections || [],
+            },
           }));
         }
       } catch (err) {
         if (!cancelled) {
           console.error("Catalog load error:", err);
-          setCatalogError("Unable to load EMU class catalog right now.");
+          setCatalogError(
+            `Unable to load the ${selectedSchool.shortName} class catalog right now.`
+          );
         }
       } finally {
         if (!cancelled) setCatalogLoading(false);
@@ -975,7 +920,14 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, selectedCatalogTerm, catalogIndex, catalogByTerm]);
+  }, [
+    activeTab,
+    selectedSchool,
+    selectedSchoolId,
+    selectedCatalogTerm,
+    catalogIndexBySchool,
+    catalogBySchool,
+  ]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -1008,13 +960,10 @@ export default function App() {
   };
 
   const handleBuddyClick = () => {
-    const quotes = [
-      "Swoop here! EMU Eagles fly high in Ypsilanti!",
-      "Check out the Food tab for Dining Dollars & Student Center hours!",
-      'Submit a campus event with "+ Create Event" to earn +30 XP when approved!',
-      "Need to find Pray-Harrold or Sill Hall? Hit Locate on any building card!",
-    ];
-    buddySay(quotes[Math.floor(Math.random() * quotes.length)]);
+    const tips = selectedSchoolData.buddyTips;
+    if (tips.length > 0) {
+      buddySay(tips[Math.floor(Math.random() * tips.length)]);
+    }
   };
 
   const awardXP = async (amount, customMessage) => {
@@ -1088,14 +1037,95 @@ export default function App() {
     }, durationMs);
   };
 
-  const handleCampusChange = (campusName) => {
-    setSelectedCampus(campusName);
+  const handleSchoolChange = (schoolId) => {
+    const school = SCHOOLS.find((item) => item.id === schoolId);
+    if (!school) return;
+
+    const campus = school.campuses.find(
+      (item) => item.id === school.defaultCampusId
+    );
+    const schoolData = SCHOOL_DATA[school.id];
+    const defaultEventLocation = getDefaultEventLocation(schoolData, campus);
+    setSelectedSchoolId(school.id);
+    setSelectedCampusId(campus.id);
+    setNewEventForm((current) => ({
+      ...current,
+      location: defaultEventLocation.name,
+      lng: defaultEventLocation.lng,
+      lat: defaultEventLocation.lat,
+    }));
+    setNewClassForm((current) => ({
+      ...current,
+      building: schoolData.academicBuildings[0]?.name || "TBA",
+      room: "",
+    }));
+    setAttractionRegion(
+      schoolData.attractions.regions[0]?.id || ""
+    );
+    setSelectedCatalogTerm(
+      catalogIndexBySchool[school.id]?.terms?.[0]?.term ||
+        Object.keys(studentProfile.savedSchedulesBySchool?.[school.id] || {})[0] ||
+        DEFAULT_TERM_CODE
+    );
+    setSelectedAttractionId(null);
+    setSelectedEventModal(null);
+    setClassSearchQuery("");
+    setShowManualClassForm(false);
+    setEvents([]);
+    setRequests([]);
+    setChatMessages([]);
+    setChatInput("");
+    clearBlinkMarker();
+    mapViewRef.current?.closePopup();
+    if (mapViewRef.current && esriModulesRef.current) {
+      const { Point } = esriModulesRef.current;
+      setActiveSchoolLayers(schoolLayersBySchoolRef.current, school.id);
+      const view = mapViewRef.current;
+      const target = {
+        center: new Point({
+          longitude: campus.center[0],
+          latitude: campus.center[1],
+        }),
+        zoom: campus.zoom,
+      };
+      view
+        .when()
+        .then(() => {
+          if (mapViewRef.current !== view) return;
+          return view.goTo(target, { duration: 900 }).catch((error) => {
+            console.error("ArcGIS campus navigation error:", error);
+          });
+        })
+        .catch((error) => {
+          console.error("ArcGIS map initialization error:", error);
+        });
+      buddySay(`Showing the ${campus.name} map.`);
+    }
+  };
+
+  const handleCampusChange = (campusId) => {
+    const campus = selectedSchool.campuses.find((item) => item.id === campusId);
+    if (!campus) return;
+    const defaultEventLocation = getDefaultEventLocation(
+      selectedSchoolData,
+      campus
+    );
+    setSelectedCampusId(campus.id);
+    setNewEventForm((current) => ({
+      ...current,
+      location: defaultEventLocation.name,
+      lng: defaultEventLocation.lng,
+      lat: defaultEventLocation.lat,
+    }));
     setSelectedAttractionId(null);
     clearBlinkMarker();
-    const target = CAMPUS_VIEWS[campusName];
-    if (target && mapViewRef.current) {
-      mapViewRef.current.goTo({ center: target.center, zoom: target.zoom }, { duration: 900 });
-      buddySay(`Zoomed map to ${campusName}!`);
+    mapViewRef.current?.closePopup();
+    if (mapViewRef.current) {
+      mapViewRef.current.goTo(
+        { center: campus.center, zoom: campus.zoom },
+        { duration: 900 }
+      );
+      buddySay(`Zoomed map to ${campus.name}!`);
     }
   };
 
@@ -1103,9 +1133,12 @@ export default function App() {
     setAttractionRegion(regionId);
     setSelectedAttractionId(null);
     clearBlinkMarker();
-    const regionCfg = ATTRACTION_REGIONS.find((r) => r.id === regionId);
+    const regionCfg = selectedSchoolData.attractions.regions.find(
+      (region) => region.id === regionId
+    );
+    if (!regionCfg) return;
     if (mapViewRef.current && regionCfg) {
-      mapViewRef.current.popup?.close();
+      mapViewRef.current.closePopup();
       mapViewRef.current.goTo(
         { center: regionCfg.mapCenter, zoom: regionCfg.mapZoom },
         { duration: 900 }
@@ -1115,8 +1148,9 @@ export default function App() {
   };
 
   const handleLocateAttraction = (attr) => {
-    const regionCfg =
-      ATTRACTION_REGIONS.find((r) => r.id === attr.region) || ATTRACTION_REGIONS[0];
+    const regionCfg = selectedSchoolData.attractions.regions.find(
+      (region) => region.id === attr.region
+    );
     setSelectedAttractionId(attr.id);
     const popupContent = `
       <div style="font-size:12px;line-height:1.45;">
@@ -1144,47 +1178,27 @@ export default function App() {
     const rawTarget = (buildingQuery || label || "").split("(")[0].trim();
     const lowerRaw = rawTarget.toLowerCase();
 
-    const extraAliases = [];
-    if (lowerRaw.includes("halle") || lowerRaw.includes("library")) {
-      extraAliases.push("Hall-E", "Halle Library", "Library");
-    }
-    if (lowerRaw.includes("eateries")) {
-      extraAliases.push("Eastern Eateries", "Eateries");
-    }
-    if (lowerRaw.includes("commons")) {
-      extraAliases.push("The Commons", "Commons");
-    }
-    if (lowerRaw.includes("crossroads")) {
-      extraAliases.push("Crossroads Marketplace", "Crossroads");
-    }
-    if (lowerRaw.includes("student center")) {
-      extraAliases.push("EMU Student Center", "Student Center");
-    }
-    if(lowerRaw.includes("rec/im") || lowerRaw.includes("rec im")) {
-      extraAliases.push("Rec/IM", "Rec IM", "Recreation & Intramural Center");
-    }
+    const extraAliases = selectedSchoolData.locationAliases
+      .filter((rule) => rule.needles.some((needle) => lowerRaw.includes(needle)))
+      .flatMap((rule) => rule.aliases);
+    const normalizedTerms = selectedSchoolData.locationQueryReplacements.map(
+      ({ pattern, replacement }) => rawTarget.replace(pattern, replacement).trim()
+    );
 
     const candidateTerms = Array.from(
-      new Set(
-        [
-          rawTarget,
-          rawTarget.replace(/^EMU\s+/i, "").trim(),
-          rawTarget.replace(/^Bruce T\.\s+/i, "").trim(),
-          rawTarget.replace(/\s+Science Complex$/i, "").trim(),
-          rawTarget.replace(/\s+Building$/i, "").trim(),
-          ...extraAliases,
-        ].filter(Boolean)
-      )
+      new Set([rawTarget, ...normalizedTerms, ...extraAliases].filter(Boolean))
     );
 
     let matchedFeature = null;
 
     if (!options.skipCampusFeatureLookup) {
       try {
-        await webMapRef.current.when();
+        if (typeof webMapRef.current.when === "function") {
+          await webMapRef.current.when();
+        }
         const featureLayers = webMapRef.current.allLayers
           .toArray()
-          .filter((l) => l.type === "feature");
+          .filter((l) => l.type === "feature" && l.visible);
 
         const normalize = (str) => str.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -1249,7 +1263,7 @@ export default function App() {
       const verifiedMatch = options.skipCampusFeatureLookup
         ? null
         : candidateTerms
-            .map((t) => VERIFIED_EMU_COORDS[t.toLowerCase()])
+            .map((t) => selectedSchoolData.verifiedCoordinates[t.toLowerCase()])
             .find(Boolean);
 
       const finalLng = verifiedMatch ? verifiedMatch.lng : lng;
@@ -1287,24 +1301,30 @@ export default function App() {
     buddySay(
       options.regionLabel
         ? `Pinpointed ${label} in ${options.regionLabel}!`
-        : `Pinpointed ${label} on the EMU campus map!`
+        : `Pinpointed ${label} on the ${selectedSchool.shortName} campus map!`
     );
   };
 
   const handleToggleAttending = async (ev) => {
-    const isCurrentlyAttending = studentProfile.attendingEventIds.includes(ev.id);
-    const hasAlreadyClaimedXP = studentProfile.claimedXpEventIds.includes(ev.id);
+    const eventProfileKey = getEventProfileKey(
+      ev.schoolId || selectedSchoolId,
+      ev.id
+    );
+    const isCurrentlyAttending =
+      studentProfile.attendingEventIds.includes(eventProfileKey);
+    const hasAlreadyClaimedXP =
+      studentProfile.claimedXpEventIds.includes(eventProfileKey);
     const delta = isCurrentlyAttending ? -1 : 1;
     const nextCount = Math.max(0, (ev.attendingCount || 0) + delta);
 
     setStudentProfile((prev) => ({
       ...prev,
       attendingEventIds: isCurrentlyAttending
-        ? prev.attendingEventIds.filter((id) => id !== ev.id)
-        : [...prev.attendingEventIds, ev.id],
+        ? prev.attendingEventIds.filter((id) => id !== eventProfileKey)
+        : [...prev.attendingEventIds, eventProfileKey],
       claimedXpEventIds:
         !isCurrentlyAttending && !hasAlreadyClaimedXP
-          ? [...prev.claimedXpEventIds, ev.id]
+          ? [...prev.claimedXpEventIds, eventProfileKey]
           : prev.claimedXpEventIds,
     }));
 
@@ -1337,14 +1357,26 @@ export default function App() {
           "profile",
           "student_data"
         );
-        const eventRef = doc(db, "artifacts", appId, "public", "data", "events", ev.id);
+        const eventRef = doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          selectedSchool.publicDataCollections.events,
+          ev.id
+        );
 
         if (isCurrentlyAttending) {
-          await updateDoc(profileRef, { attendingEventIds: arrayRemove(ev.id) });
+          await updateDoc(profileRef, {
+            attendingEventIds: arrayRemove(eventProfileKey),
+          });
         } else {
-          const profileUpdates = { attendingEventIds: arrayUnion(ev.id) };
+          const profileUpdates = {
+            attendingEventIds: arrayUnion(eventProfileKey),
+          };
           if (!hasAlreadyClaimedXP) {
-            profileUpdates.claimedXpEventIds = arrayUnion(ev.id);
+            profileUpdates.claimedXpEventIds = arrayUnion(eventProfileKey);
           }
           await updateDoc(profileRef, profileUpdates);
         }
@@ -1368,13 +1400,18 @@ export default function App() {
 
   const handleCreateEventSubmit = async (e) => {
     e.preventDefault();
+    const defaultEventLocation = getDefaultEventLocation(
+      selectedSchoolData,
+      selectedCampus
+    );
     const payload = {
+      schoolId: selectedSchoolId,
       title: newEventForm.title.trim(),
       time: newEventForm.time,
       badge: newEventForm.badge,
       location: newEventForm.location.trim(),
-      lng: parseFloat(newEventForm.lng) || -83.6273,
-      lat: parseFloat(newEventForm.lat) || 42.2507,
+      lng: parseFloat(newEventForm.lng) || defaultEventLocation.lng,
+      lat: parseFloat(newEventForm.lat) || defaultEventLocation.lat,
       image:
         newEventForm.image.trim() ||
         "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=600&q=80",
@@ -1385,7 +1422,14 @@ export default function App() {
 
     try {
       await addDoc(
-        collection(db, "artifacts", appId, "public", "data", "event_requests"),
+        collection(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          selectedSchool.publicDataCollections.eventRequests
+        ),
         payload
       );
       setShowCreateModal(false);
@@ -1393,16 +1437,18 @@ export default function App() {
         title: "",
         time: "2026-11-25T17:00",
         badge: "Social",
-        location: "EMU Student Center",
-        lng: -83.6273,
-        lat: 42.2507,
+        location: defaultEventLocation.name,
+        lng: defaultEventLocation.lng,
+        lat: defaultEventLocation.lat,
         image:
           "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=600&q=80",
         desc: "",
       });
       setActiveTab("REQUESTS");
-      showToast("Event submitted to REQUESTS queue!");
-      buddySay("Event submitted! Approve it in the REQUESTS tab to publish it live.");
+      showToast(`Event submitted to ${selectedSchool.shortName} REQUESTS queue!`);
+      buddySay(
+        `Event submitted! Approve it in the ${selectedSchool.shortName} REQUESTS tab to publish it live.`
+      );
     } catch (err) {
       console.error("Failed to create event request:", err);
       showToast("Error submitting event request.");
@@ -1412,6 +1458,7 @@ export default function App() {
   const handleApproveRequest = async (req) => {
     try {
       const approvedEvent = {
+        schoolId: selectedSchoolId,
         title: req.title,
         time: req.time,
         location: req.location,
@@ -1425,14 +1472,32 @@ export default function App() {
       };
 
       await addDoc(
-        collection(db, "artifacts", appId, "public", "data", "events"),
+        collection(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          selectedSchool.publicDataCollections.events
+        ),
         approvedEvent
       );
       await deleteDoc(
-        doc(db, "artifacts", appId, "public", "data", "event_requests", req.id)
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          selectedSchool.publicDataCollections.eventRequests,
+          req.id
+        )
       );
 
-      await awardXP(30, `Approved "${req.title}"! It is now live on the EMU map. +30 XP!`);
+      await awardXP(
+        30,
+        `Approved "${req.title}"! It is now live on the ${selectedSchool.shortName} map. +30 XP!`
+      );
       showToast(`Approved "${req.title}" (+30 XP)`);
     } catch (err) {
       console.error("Error approving request:", err);
@@ -1442,7 +1507,15 @@ export default function App() {
   const handleDeclineRequest = async (req) => {
     try {
       await deleteDoc(
-        doc(db, "artifacts", appId, "public", "data", "event_requests", req.id)
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          selectedSchool.publicDataCollections.eventRequests,
+          req.id
+        )
       );
       showToast(`Declined request "${req.title}"`);
       buddySay(`Removed "${req.title}" from the pending queue.`);
@@ -1452,11 +1525,15 @@ export default function App() {
   };
 
   const persistTermSchedules = async (updatedSchedulesByTerm) => {
-    const flattened = flattenSchedulesByTerm(updatedSchedulesByTerm);
+    const updatedSchedulesBySchool = {
+      ...studentProfile.savedSchedulesBySchool,
+      [selectedSchoolId]: updatedSchedulesByTerm,
+    };
+    const emuSchedules = updatedSchedulesBySchool.emu || {};
+    const emuClasses = flattenSchedulesByTerm(emuSchedules);
     setStudentProfile((prev) => ({
       ...prev,
-      savedSchedulesByTerm: updatedSchedulesByTerm,
-      savedClasses: flattened,
+      savedSchedulesBySchool: updatedSchedulesBySchool,
     }));
 
     if (user) {
@@ -1473,8 +1550,9 @@ export default function App() {
         await setDoc(
           profileRef,
           {
-            savedSchedulesByTerm: updatedSchedulesByTerm,
-            savedClasses: flattened,
+            savedSchedulesBySchool: updatedSchedulesBySchool,
+            savedSchedulesByTerm: emuSchedules,
+            savedClasses: emuClasses,
           },
           { merge: true }
         );
@@ -1493,39 +1571,44 @@ export default function App() {
     const buildingObj =
       isSpecialOnline || isSpecialTba
         ? null
-        : EMU_ACADEMIC_BUILDINGS.find((b) => b.name === newClassForm.building) ||
-          EMU_ACADEMIC_BUILDINGS[0];
+        : selectedSchoolData.academicBuildings.find(
+            (building) => building.name === newClassForm.building
+          ) || selectedSchoolData.academicBuildings[0] || null;
+    const isTba = isSpecialTba || (!isSpecialOnline && !buildingObj);
     const trimmedRoom =
-      isSpecialOnline || isSpecialTba ? "" : (newClassForm.room || "").trim();
+      isSpecialOnline || isTba ? "" : (newClassForm.room || "").trim();
     const normalizedRoom = trimmedRoom ? trimmedRoom.toUpperCase() : null;
 
     classSeqRef.current += 1;
     const newEntry = {
       id: `cls-${classSeqRef.current}`,
+      schoolId: selectedSchoolId,
       term: selectedCatalogTerm,
       course: newClassForm.course.trim().toUpperCase(),
-      building: isSpecialOnline ? "Online" : isSpecialTba ? "TBA" : buildingObj.name,
+      building: isSpecialOnline ? "Online" : isTba ? "TBA" : buildingObj.name,
       room: normalizedRoom,
       time:
         newClassForm.time.trim() ||
-        (isSpecialOnline ? "Online (Asynchronous)" : isSpecialTba ? "TBA" : "TBD"),
-      locationType: isSpecialOnline ? "online" : isSpecialTba ? "tba" : "campus",
+        (isSpecialOnline ? "Online (Asynchronous)" : isTba ? "TBA" : "TBD"),
+      locationType: isSpecialOnline ? "online" : isTba ? "tba" : "campus",
       isOnline: isSpecialOnline,
-      isTba: isSpecialTba,
+      isTba,
       lng: buildingObj ? buildingObj.lng : null,
       lat: buildingObj ? buildingObj.lat : null,
     };
 
     const currentTermClasses =
-      studentProfile.savedSchedulesByTerm?.[selectedCatalogTerm] || [];
+      studentProfile.savedSchedulesBySchool?.[selectedSchoolId]?.[
+        selectedCatalogTerm
+      ] || [];
     const updatedSchedulesByTerm = {
-      ...studentProfile.savedSchedulesByTerm,
+      ...studentProfile.savedSchedulesBySchool?.[selectedSchoolId],
       [selectedCatalogTerm]: [...currentTermClasses, newEntry],
     };
 
     setNewClassForm({
       course: "",
-      building: "Pray-Harrold",
+      building: selectedSchoolData.academicBuildings[0]?.name || "TBA",
       room: "",
       time: "TR 11:00 AM",
     });
@@ -1538,7 +1621,9 @@ export default function App() {
 
   const handleAddCatalogSection = async (sec) => {
     const currentTermClasses =
-      studentProfile.savedSchedulesByTerm?.[selectedCatalogTerm] || [];
+      studentProfile.savedSchedulesBySchool?.[selectedSchoolId]?.[
+        selectedCatalogTerm
+      ] || [];
     const alreadyAdded = currentTermClasses.some(
       (c) => c.crn === sec.crn && (c.term || selectedCatalogTerm) === selectedCatalogTerm
     );
@@ -1553,6 +1638,7 @@ export default function App() {
     classSeqRef.current += 1;
     const newEntry = {
       id: `cls-${sec.crn}-${classSeqRef.current}`,
+      schoolId: selectedSchoolId,
       crn: sec.crn,
       term: selectedCatalogTerm,
       course: sec.classId,
@@ -1570,7 +1656,7 @@ export default function App() {
     };
 
     const updatedSchedulesByTerm = {
-      ...studentProfile.savedSchedulesByTerm,
+      ...studentProfile.savedSchedulesBySchool?.[selectedSchoolId],
       [selectedCatalogTerm]: [...currentTermClasses, newEntry],
     };
 
@@ -1584,9 +1670,11 @@ export default function App() {
 
   const handleRemoveClass = async (classId) => {
     const currentTermClasses =
-      studentProfile.savedSchedulesByTerm?.[selectedCatalogTerm] || [];
+      studentProfile.savedSchedulesBySchool?.[selectedSchoolId]?.[
+        selectedCatalogTerm
+      ] || [];
     const updatedSchedulesByTerm = {
-      ...studentProfile.savedSchedulesByTerm,
+      ...studentProfile.savedSchedulesBySchool?.[selectedSchoolId],
       [selectedCatalogTerm]: currentTermClasses.filter((c) => c.id !== classId),
     };
     await persistTermSchedules(updatedSchedulesByTerm);
@@ -1597,6 +1685,7 @@ export default function App() {
     if (!chatInput.trim()) return;
 
     const msgPayload = {
+      schoolId: selectedSchoolId,
       channel: chatChannel,
       sender: studentProfile.displayName,
       major: studentProfile.major,
@@ -1610,7 +1699,14 @@ export default function App() {
 
     try {
       await addDoc(
-        collection(db, "artifacts", appId, "public", "data", "campus_chats"),
+        collection(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          selectedSchool.publicDataCollections.chats
+        ),
         msgPayload
       );
       await awardXP(5);
@@ -1654,8 +1750,12 @@ export default function App() {
             xp: studentProfile.xp,
             attendingEventIds: studentProfile.attendingEventIds,
             claimedXpEventIds: studentProfile.claimedXpEventIds,
-            savedSchedulesByTerm: studentProfile.savedSchedulesByTerm,
-            savedClasses: flattenSchedulesByTerm(studentProfile.savedSchedulesByTerm),
+            savedSchedulesBySchool: studentProfile.savedSchedulesBySchool,
+            savedSchedulesByTerm:
+              studentProfile.savedSchedulesBySchool?.emu || {},
+            savedClasses: flattenSchedulesByTerm(
+              studentProfile.savedSchedulesBySchool?.emu || {}
+            ),
           },
           { merge: true }
         );
@@ -1721,6 +1821,12 @@ export default function App() {
 
   const isSignedInStudent = user && !user.isAnonymous;
   const filteredChats = chatMessages.filter((m) => m.channel === chatChannel);
+  const selectedEventProfileKey = selectedEventModal
+    ? getEventProfileKey(
+        selectedEventModal.schoolId || selectedSchoolId,
+        selectedEventModal.id
+      )
+    : null;
 
   return (
     <div
@@ -1748,18 +1854,33 @@ export default function App() {
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
               <GraduationCap className="w-7 h-7 text-yellow-400" />
-              <span className="font-bold text-xl tracking-wide">EMU Info Map</span>
+              <span className="font-bold text-xl tracking-wide">
+                {selectedSchool.shortName} Info Map
+              </span>
             </div>
             <select
-              value={selectedCampus}
+              aria-label="Select school"
+              value={selectedSchoolId}
+              onChange={(e) => handleSchoolChange(e.target.value)}
+              className="bg-emu-dark text-white text-xs sm:text-sm py-1.5 px-3 rounded border border-green-600 focus:outline-none"
+            >
+              {SCHOOLS.map((school) => (
+                <option key={school.id} value={school.id}>
+                  {school.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Select campus"
+              value={selectedCampusId}
               onChange={(e) => handleCampusChange(e.target.value)}
               className="bg-emu-dark text-white text-xs sm:text-sm py-1.5 px-3 rounded border border-green-600 focus:outline-none"
             >
-              <option value="Eastern Michigan University">
-                Eastern Michigan University
-              </option>
-              <option value="Main Campus">Main Campus</option>
-              <option value="West Campus">West Campus</option>
+              {selectedSchool.campuses.map((campus) => (
+                <option key={campus.id} value={campus.id}>
+                  {campus.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -1865,7 +1986,7 @@ export default function App() {
                     EVENTS
                   </h2>
                   <span className="text-xs bg-emu-light text-emu-green font-bold px-2.5 py-1 rounded-full">
-                    EMU Campus
+                    {selectedSchool.shortName} Campus
                   </span>
                 </div>
                 <button
@@ -1878,9 +1999,21 @@ export default function App() {
               </div>
 
               <div className="space-y-4 flex-1 pb-20">
-                {events.map((ev) => {
-                  const isAttending = studentProfile.attendingEventIds.includes(ev.id);
-                  const isXpClaimed = studentProfile.claimedXpEventIds.includes(ev.id);
+                {events.length === 0 ? (
+                  <p className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+                    No {selectedSchool.shortName} events have been posted yet.
+                    Create an event request to get things started.
+                  </p>
+                ) : (
+                  events.map((ev) => {
+                  const eventProfileKey = getEventProfileKey(
+                    ev.schoolId || selectedSchoolId,
+                    ev.id
+                  );
+                  const isAttending =
+                    studentProfile.attendingEventIds.includes(eventProfileKey);
+                  const isXpClaimed =
+                    studentProfile.claimedXpEventIds.includes(eventProfileKey);
                   return (
                     <div
                       key={ev.id}
@@ -1960,7 +2093,8 @@ export default function App() {
                       </div>
                     </div>
                   );
-                })}
+                  })
+                )}
               </div>
             </>
           )}
@@ -1975,11 +2109,15 @@ export default function App() {
                   </h2>
                 </div>
                 <span className="text-xs bg-orange-100 text-orange-800 font-bold px-2.5 py-1 rounded-full">
-                  {EMU_FOOD_LOCATIONS.length} Locations
+                  {campusFoodLocations.length} Locations
                 </span>
               </div>
 
-              {EMU_FOOD_LOCATIONS.map((spot) => (
+              {campusFoodLocations.length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  No food locations are configured for {selectedCampus.name} yet.
+                </p>
+              ) : campusFoodLocations.map((spot) => (
                 <div
                   key={spot.id}
                   className="bg-white rounded-xl p-4 shadow-sm border border-gray-200 hover:shadow-md transition-shadow"
@@ -2020,28 +2158,40 @@ export default function App() {
           )}
 
           {activeTab === "Classes" && (() => {
-            const availableTerms = catalogIndex?.terms?.length
-              ? catalogIndex.terms
-              : DEFAULT_CATALOG_TERMS;
+            const schoolSchedules =
+              studentProfile.savedSchedulesBySchool?.[selectedSchoolId] || {};
+            const catalogIndex = catalogIndexBySchool[selectedSchoolId];
+            const catalogTerms = catalogIndex?.terms || [];
+            const availableTerms = catalogTerms.length
+              ? catalogTerms
+              : Object.keys(schoolSchedules).map((term) => ({
+                  term,
+                  termDesc: term,
+                }));
             const activeTermMeta =
               availableTerms.find((t) => t.term === selectedCatalogTerm) ||
-              availableTerms[0];
+              availableTerms[0] || {
+                term: selectedCatalogTerm,
+                termDesc: "Selected term",
+              };
             const activeTermClasses =
-              studentProfile.savedSchedulesByTerm?.[selectedCatalogTerm] || [];
+              schoolSchedules[selectedCatalogTerm] || [];
+            const schoolCatalog = catalogBySchool[selectedSchoolId] || {};
+            const canSearchCatalog = Boolean(selectedSchool.catalog?.indexUrl);
 
             return (
             <div className="space-y-5 pb-20">
               <div className="flex items-center space-x-2">
                 <BookOpen className="w-6 h-6 text-emu-green" />
                 <h2 className="text-2xl font-extrabold text-emu-dark">
-                  CLASSES & ACADEMIC BUILDINGS
+                  CLASSES{selectedSchoolId === "emu" && " & ACADEMIC BUILDINGS"}
                 </h2>
               </div>
 
               <div className="bg-white rounded-xl p-4 shadow-sm border border-green-200">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h3 className="text-sm font-extrabold text-emu-dark">
-                    My EMU Class Schedule (+15 XP per class)
+                    My {selectedSchool.shortName} Class Schedule (+15 XP per class)
                   </h3>
                   <div className="flex items-center gap-3">
                     <div
@@ -2051,9 +2201,7 @@ export default function App() {
                     >
                       {availableTerms.map((t) => {
                         const isActive = t.term === selectedCatalogTerm;
-                        const count = (
-                          studentProfile.savedSchedulesByTerm?.[t.term] || []
-                        ).length;
+                        const count = (schoolSchedules[t.term] || []).length;
                         return (
                           <button
                             key={t.term}
@@ -2072,39 +2220,53 @@ export default function App() {
                         );
                       })}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowManualClassForm((prev) => !prev)}
-                      className="text-xs font-bold text-emu-green hover:underline"
-                    >
-                      {showManualClassForm ? "Hide manual entry" : "Or add manually"}
-                    </button>
+                    {selectedSchool.catalog?.manualEntry && (
+                      <button
+                        type="button"
+                        onClick={() => setShowManualClassForm((prev) => !prev)}
+                        className="text-xs font-bold text-emu-green hover:underline"
+                      >
+                        {showManualClassForm ? "Hide manual entry" : "Or add manually"}
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                <div className="mb-3">
-                  <input
-                    type="text"
-                    placeholder={`Search ${activeTermMeta.termDesc} classes (e.g. COSC 411, CRN, title)...`}
-                    value={classSearchQuery}
-                    onChange={(e) => setClassSearchQuery(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                  />
-                </div>
+                {canSearchCatalog && (
+                  <div className="mb-3">
+                    <input
+                      type="text"
+                      placeholder={`Search ${activeTermMeta.termDesc} classes (e.g. COSC 411, CRN, title)...`}
+                      value={classSearchQuery}
+                      onChange={(e) => setClassSearchQuery(e.target.value)}
+                      className="w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                    />
+                  </div>
+                )}
 
                 {catalogLoading && (
-                  <p className="text-xs text-gray-500 mb-2">Loading EMU class catalog...</p>
+                  <p className="text-xs text-gray-500 mb-2">
+                    Loading {selectedSchool.shortName} class catalog...
+                  </p>
                 )}
                 {catalogError && (
                   <p className="text-xs text-red-600 mb-2">{catalogError}</p>
                 )}
+                {!canSearchCatalog && (
+                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
+                    A {selectedSchool.shortName} class catalog is not configured yet.
+                    Add an authorized data source before importing course information.
+                  </p>
+                )}
 
-                {classSearchQuery.trim().length >= 2 && !catalogLoading && (
+                {canSearchCatalog &&
+                  classSearchQuery.trim().length >= 2 &&
+                  !catalogLoading && (
                   <div className="max-h-60 overflow-y-auto emu-scrollbar border border-gray-200 rounded-lg divide-y divide-gray-100 mb-3">
                     {(() => {
                       const rawQ = classSearchQuery.trim().toLowerCase();
                       const compactQ = rawQ.replace(/\s+/g, "");
-                      const sections = catalogByTerm[selectedCatalogTerm] || [];
+                      const sections = schoolCatalog[selectedCatalogTerm] || [];
                       const matches = sections
                         .filter((sec) => {
                           const idCompact = sec.classId.toLowerCase().replace(/\s+/g, "");
@@ -2183,7 +2345,7 @@ export default function App() {
                   </div>
                 )}
 
-                {showManualClassForm && (
+                {selectedSchool.catalog?.manualEntry && showManualClassForm && (
                   <form
                     onSubmit={handleAddClass}
                     className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 pt-2 border-t border-gray-100"
@@ -2212,7 +2374,7 @@ export default function App() {
                       }}
                       className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
                     >
-                      {EMU_ACADEMIC_BUILDINGS.map((b) => (
+                      {selectedSchoolData.academicBuildings.map((b) => (
                         <option key={b.id} value={b.name}>
                           {b.name}
                         </option>
@@ -2256,6 +2418,7 @@ export default function App() {
                   key={selectedCatalogTerm}
                   savedClasses={activeTermClasses}
                   termLabel={activeTermMeta.termDesc}
+                  parseRoomFloor={selectedSchoolData.parseRoomFloor}
                   onLocateClass={(cls) =>
                     handleLocateItem(
                       cls.lng,
@@ -2268,8 +2431,9 @@ export default function App() {
                 />
               </div>
 
+              {selectedSchoolData.academicBuildings.length > 0 && (
               <div className="space-y-3">
-                {EMU_ACADEMIC_BUILDINGS.map((b) => (
+                {selectedSchoolData.academicBuildings.map((b) => (
                   <div
                     key={b.id}
                     className="bg-white rounded-xl p-4 shadow-sm border border-gray-200"
@@ -2299,15 +2463,18 @@ export default function App() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
             );
           })()}
 
           {activeTab === "Attractions" && (() => {
+            const attractionRegions = selectedSchoolData.attractions.regions;
+            const attractionsByRegion = selectedSchoolData.attractions.byRegion;
             const activeRegionMeta =
-              ATTRACTION_REGIONS.find((r) => r.id === attractionRegion) ||
-              ATTRACTION_REGIONS[0];
-            const activeAttractions = ATTRACTIONS_BY_REGION[attractionRegion] || [];
+              attractionRegions.find((region) => region.id === attractionRegion) ||
+              attractionRegions[0];
+            const activeAttractions = attractionsByRegion[attractionRegion] || [];
 
             return (
               <div className="space-y-4 pb-20">
@@ -2315,7 +2482,8 @@ export default function App() {
                   <div className="flex items-center space-x-2">
                     <Landmark className="w-6 h-6 text-emu-green shrink-0" />
                     <h2 className="text-xl sm:text-2xl font-extrabold text-emu-dark">
-                      {activeRegionMeta.heading}
+                      {activeRegionMeta?.heading ||
+                        `${selectedSchool.shortName} ATTRACTIONS & LANDMARKS`}
                     </h2>
                   </div>
 
@@ -2324,9 +2492,9 @@ export default function App() {
                     role="tablist"
                     aria-label="Attraction Region Switcher"
                   >
-                    {ATTRACTION_REGIONS.map((region) => {
+                    {attractionRegions.map((region) => {
                       const isActive = attractionRegion === region.id;
-                      const count = (ATTRACTIONS_BY_REGION[region.id] || []).length;
+                      const count = (attractionsByRegion[region.id] || []).length;
                       return (
                         <button
                           key={region.id}
@@ -2418,7 +2586,11 @@ export default function App() {
                 </h2>
               </div>
 
-              {EMU_POIS.map((poi) => (
+              {campusPointsOfInterest.length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  No points of interest are configured for {selectedCampus.name} yet.
+                </p>
+              ) : campusPointsOfInterest.map((poi) => (
                 <div
                   key={poi.id}
                   className="bg-white rounded-xl p-4 shadow-sm border border-gray-200"
@@ -2456,7 +2628,9 @@ export default function App() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center space-x-2">
                   <MessageSquare className="w-6 h-6 text-emu-green" />
-                  <h2 className="text-2xl font-extrabold text-emu-dark">CAMPUS CHATS</h2>
+                  <h2 className="text-2xl font-extrabold text-emu-dark">
+                    {selectedSchool.shortName} CAMPUS CHATS
+                  </h2>
                 </div>
                 <div className="flex space-x-1">
                   {["#General", "#FreeFood", "#StudyGroup", "#GameDay"].map((ch) => (
@@ -2478,7 +2652,7 @@ export default function App() {
               <div className="flex-1 bg-white rounded-xl border border-gray-200 p-4 overflow-y-auto emu-scrollbar space-y-3 mb-3">
                 {filteredChats.length === 0 ? (
                   <p className="text-xs text-gray-400 text-center py-8">
-                    No messages in {chatChannel} yet. Start the conversation (+5 XP)!
+                    No {selectedSchool.shortName} messages in {chatChannel} yet. Start the conversation (+5 XP)!
                   </p>
                 ) : (
                   filteredChats.map((msg) => (
@@ -2534,7 +2708,7 @@ export default function App() {
                 <div className="flex items-center space-x-2">
                   <Bell className="w-6 h-6 text-yellow-500" />
                   <h2 className="text-2xl font-extrabold text-emu-dark">
-                    EVENT APPROVAL QUEUE
+                    {selectedSchool.shortName} EVENT APPROVAL QUEUE
                   </h2>
                 </div>
                 <span className="text-xs bg-yellow-100 text-yellow-900 font-bold px-2.5 py-1 rounded-full">
@@ -2545,7 +2719,7 @@ export default function App() {
               {requests.length === 0 ? (
                 <div className="bg-white rounded-xl p-8 text-center border border-gray-200">
                   <p className="text-sm font-bold text-gray-700">
-                    All student event requests have been reviewed!
+                    All {selectedSchool.shortName} event requests have been reviewed!
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
                     Use "+ Create Event" in the Events tab to submit a new campus event.
@@ -2576,7 +2750,7 @@ export default function App() {
                           {new Date(req.time).toLocaleString()} • {req.location}
                         </p>
                         <p className="text-[11px] text-gray-400 mt-0.5">
-                          Submitted by: {req.submittedBy || "EMU Student"}
+                          Submitted by: {req.submittedBy || `${selectedSchool.shortName} Student`}
                         </p>
                         <p className="text-xs text-gray-700 mt-2">{req.desc}</p>
                       </div>
@@ -2633,7 +2807,7 @@ export default function App() {
             <span>
               {activeTab === "Attractions"
                 ? `${attractionRegion} Attractions`
-                : selectedCampus}
+                : selectedCampus.name}
             </span>
           </div>
         </div>
@@ -2690,9 +2864,9 @@ export default function App() {
               </p>
               <p className="text-xs text-gray-500 mb-3">
                 {selectedEventModal.location} • {selectedEventModal.attendingCount}{" "}
-                Eagles attending
+                students attending
               </p>
-              {studentProfile.claimedXpEventIds.includes(selectedEventModal.id) && (
+              {studentProfile.claimedXpEventIds.includes(selectedEventProfileKey) && (
                 <p className="text-xs font-bold text-emu-green bg-emu-light px-2.5 py-1 rounded mb-3 inline-flex items-center space-x-1">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>+25 XP already claimed for this event</span>
@@ -2712,7 +2886,7 @@ export default function App() {
                   onClick={() => handleToggleAttending(selectedEventModal)}
                   className="px-5 py-2 bg-emu-green text-white rounded-lg text-sm font-bold hover:bg-emu-dark shadow"
                 >
-                  {studentProfile.attendingEventIds.includes(selectedEventModal.id)
+                  {studentProfile.attendingEventIds.includes(selectedEventProfileKey)
                     ? "You're attending!"
                     : "Attend?"}
                 </button>
@@ -2790,7 +2964,7 @@ export default function App() {
                   onChange={(e) =>
                     setNewEventForm({ ...newEventForm, location: e.target.value })
                   }
-                  placeholder="e.g., EMU Student Center"
+                  placeholder="e.g., campus building or address"
                   className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emu-green outline-none"
                 />
               </div>

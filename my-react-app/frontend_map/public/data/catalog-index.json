@@ -5,7 +5,7 @@
     {
       "term": "202710",
       "termDesc": "Fall 2026",
-      "file": "data/classes-202710.json",
+      "file": "classes-202710.json",
       "totalSections": 3174,
       "counts": {
         "campus": 1664,
@@ -18,7 +18,7 @@
     {
       "term": "202720",
       "termDesc": "Winter 2027",
-      "file": "data/classes-202720.json",
+      "file": "classes-202720.json",
       "totalSections": 3106,
       "counts": {
         "campus": 1275,

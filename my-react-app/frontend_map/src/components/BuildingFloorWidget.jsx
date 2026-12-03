@@ -1,11 +1,12 @@
 import React from "react";
-import { parseRoomFloor } from "../data/buildingFloors";
 
 /**
  * Displays a vertical stack of floor rectangles for a campus building,
  * highlighting the floor matching `room` in #4ade80 against #006633.
  */
-export default function BuildingFloorWidget({ building, room }) {
+export default function BuildingFloorWidget({ building, room, parseRoomFloor }) {
+  if (!parseRoomFloor) return null;
+
   const { floors, activeFloor, floorLabel, status } = parseRoomFloor(
     building,
     room

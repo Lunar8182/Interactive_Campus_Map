@@ -1,3 +1,5 @@
+# GitHub Actions CI/CD workflow configured by Chase Kowalsky.
+# Automatically builds the Vite frontend and deploys to Firebase Hosting on pushes to `main`.
 name: Deploy to Firebase Hosting on merge
 on:
   push:

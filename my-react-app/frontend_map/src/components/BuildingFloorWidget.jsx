@@ -1,10 +1,21 @@
+/**
+ * BuildingFloorWidget Component
+ * Renders a compact vertical stack of floor chips for an academic building,
+ * visually highlighting the floor corresponding to the selected class room.
+ */
 import React from "react";
 
 /**
  * Displays a vertical stack of floor rectangles for a campus building,
  * highlighting the floor matching `room` in #4ade80 against #006633.
+ *
+ * @param {object} props
+ * @param {string} props.building - Canonical or alias building name.
+ * @param {string|null} props.room - Room code (e.g., "503", "LL102", "AUD").
+ * @param {Function|null} props.parseRoomFloor - School-specific room parser from SCHOOL_DATA.
  */
 export default function BuildingFloorWidget({ building, room, parseRoomFloor }) {
+  // Schools without floor metadata (e.g., U-M) pass null for parseRoomFloor.
   if (!parseRoomFloor) return null;
 
   const { floors, activeFloor, floorLabel, status } = parseRoomFloor(
@@ -12,6 +23,7 @@ export default function BuildingFloorWidget({ building, room, parseRoomFloor }) 
     room
   );
 
+  // Only show the diagram when a room is supplied for a known building.
   if (
     !room ||
     status === "no-room" ||
@@ -22,6 +34,7 @@ export default function BuildingFloorWidget({ building, room, parseRoomFloor }) 
   }
 
   const displayRoom = String(room).trim();
+  // Reverse floor order so the highest floor appears at the top of the building stack.
   const stackTopToBottom = [...floors].reverse();
   const numericFloors = floors
     .map((f) => Number(f))
@@ -29,6 +42,7 @@ export default function BuildingFloorWidget({ building, room, parseRoomFloor }) 
   const topNumericFloor =
     numericFloors.length > 0 ? Math.max(...numericFloors) : null;
 
+  // Build descriptive screen-reader and hover tooltip text.
   const floorSummary =
     status === "matched" && floorLabel
       ? activeFloor !== "LL" && activeFloor !== "G" && topNumericFloor

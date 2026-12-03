@@ -1,3 +1,8 @@
+/**
+ * Eastern Michigan University (EMU) school configuration.
+ * Defines Firestore public collection names, static class catalog paths,
+ * Josh's handmade ArcGIS WebMap portal item ID, and campus presets.
+ */
 export const EMU_SCHOOL = {
   id: "emu",
   name: "Eastern Michigan University",

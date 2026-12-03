@@ -1,3 +1,14 @@
+/**
+ * App.jsx — Root Interactive Campus Map Portal Component
+ *
+ * Centralizes student campus workflows in a split-pane SPA:
+ * - Left pane: Events & approval queue, Dining/Food, Class catalog search & 7-day
+ *   schedule timeline, Regional Attractions, Points of Interest (POIs), and Campus Chats.
+ * - Right pane: Shared ArcGIS JS SDK 4.30 MapView (featuring Josh's original handmade
+ *   EMU campus WebMap overlay and per-school FeatureLayers) with a blinking locate beacon.
+ * - Backend: Firebase Authentication (anonymous guest sessions + email/password accounts)
+ *   and Cloud Firestore real-time listeners for user profiles, events, requests, and chats.
+ */
 import React, { useState, useEffect, useRef } from "react";
 import { initializeApp } from "firebase/app";
 import {
@@ -53,6 +64,11 @@ import ClassScheduleTimeline from "./components/ClassScheduleTimeline";
 import { SCHOOL_DATA, SCHOOLS } from "./data";
 import "./App.css";
 
+// ---------------------------------------------------------------------------
+// Firebase Configuration & Initialization
+// ---------------------------------------------------------------------------
+
+/** Public client configuration for the `emumap-c36a9` Firebase project. */
 const firebaseConfig = {
   apiKey: "AIzaSyDifVjQsuO0OLrS-obAlFPIAq1iF5TDFaE",
   authDomain: "emumap-c36a9.firebaseapp.com",
@@ -66,9 +82,19 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+/** Root Firestore namespace under `/artifacts/{appId}/...`. */
 const appId = "emu-campus-portal";
+/** Default EMU dataset used as fallback defaults for initial state. */
 const EMU_DATA = SCHOOL_DATA.emu;
 
+// ---------------------------------------------------------------------------
+// ArcGIS Shared Multi-School Map Helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Instantiates the shared ArcGIS WebMap (seeded by Josh's handmade EMU campus
+ * WebMap item) and pre-creates hidden FeatureLayers for additional schools.
+ */
 function createSharedSchoolMap(schools, WebMap, FeatureLayer) {
   const baseSchool = schools.find((school) => school.map.type === "webmap");
   if (!baseSchool) {
@@ -87,6 +113,7 @@ function createSharedSchoolMap(schools, WebMap, FeatureLayer) {
   return { map, layersBySchool, baseSchoolId: baseSchool.id };
 }
 
+/** Toggles ArcGIS FeatureLayer visibility so only `schoolId`'s layers are active. */
 function setActiveSchoolLayers(layersBySchool, schoolId) {
   Object.entries(layersBySchool).forEach(([id, layers]) => {
     layers.forEach((layer) => {
@@ -95,6 +122,10 @@ function setActiveSchoolLayers(layersBySchool, schoolId) {
   });
 }
 
+/**
+ * Registers all school FeatureLayers and the Attractions GraphicsLayer on the
+ * shared WebMap, and ensures every FeatureLayer has a fallback popupTemplate.
+ */
 function configureSchoolMap(
   map,
   attractionsLayer,
@@ -145,6 +176,11 @@ function configureSchoolMap(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Navigation Constants & Schedule Normalization Helpers
+// ---------------------------------------------------------------------------
+
+/** Primary left-pane navigation tabs (REQUESTS is rendered separately with live count). */
 const NAV_TABS = [
   { id: "Events", label: "Events" },
   { id: "Food", label: "Food" },
@@ -154,9 +190,10 @@ const NAV_TABS = [
   { id: "Chats", label: "Chats" },
 ];
 
+/** Default Banner SSB term code (Fall 2026). */
 const DEFAULT_TERM_CODE = "202710";
 
-
+/** Ensures every term bucket in a school's schedule map holds an array of normalized class entries. */
 function normalizeSchedulesByTerm(schedules) {
   if (!schedules || typeof schedules !== "object" || Array.isArray(schedules)) {
     return {};
@@ -171,6 +208,10 @@ function normalizeSchedulesByTerm(schedules) {
   );
 }
 
+/**
+ * Migrates older Firestore profile formats (`savedClasses` flat array or
+ * `savedSchedulesByTerm` EMU-only map) into the multi-school `savedSchedulesBySchool` shape.
+ */
 function normalizeSchedulesBySchool(data, fallbackSchedules) {
   if (
     data?.savedSchedulesBySchool &&
@@ -201,12 +242,14 @@ function normalizeSchedulesBySchool(data, fallbackSchedules) {
   return fallbackSchedules;
 }
 
+/** Flattens a term-keyed schedule dictionary into a single array for legacy Firestore fields. */
 function flattenSchedulesByTerm(schedulesByTerm) {
   return Object.entries(schedulesByTerm || {}).flatMap(([termKey, list]) =>
     Array.isArray(list) ? list.map((c) => ({ ...c, term: c.term || termKey })) : []
   );
 }
 
+/** Resolves the fallback event location & coordinates for a school/campus pair. */
 function getDefaultEventLocation(schoolData, campus) {
   return (
     schoolData.defaultEventLocation || {
@@ -217,11 +260,16 @@ function getDefaultEventLocation(schoolData, campus) {
   );
 }
 
+/** Namespaces RSVP/XP event keys per school while keeping legacy unprefixed keys for EMU. */
 function getEventProfileKey(schoolId, eventId) {
   return schoolId === "emu" ? eventId : `${schoolId}:${eventId}`;
 }
 
+/** Root Interactive Campus Map application component. */
 export default function App() {
+  // -------------------------------------------------------------------------
+  // UI Navigation, Map Selection, Auth, Profile & Form State
+  // -------------------------------------------------------------------------
   const [activeTab, setActiveTab] = useState("Events");
   const [selectedSchoolId, setSelectedSchoolId] = useState("emu");
   const [selectedCampusId, setSelectedCampusId] = useState("main");
@@ -319,6 +367,7 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
+  // Mutable refs for imperative ArcGIS objects, timers, and DOM scroll anchors.
   const mapContainerRef = useRef(null);
   const selectedMapConfigRef = useRef({ school: selectedSchool, campus: selectedCampus });
   const webMapRef = useRef(null);
@@ -335,6 +384,7 @@ export default function App() {
   const chatEndRef = useRef(null);
   const classSeqRef = useRef(0);
 
+  // Keep an always-fresh ref of school/campus so asynchronous ArcGIS AMD callbacks never read stale state.
   useEffect(() => {
     selectedMapConfigRef.current = {
       school: selectedSchool,
@@ -342,6 +392,8 @@ export default function App() {
     };
   }, [selectedSchool, selectedCampus]);
 
+  // Bootstrap ArcGIS JS SDK 4.30 (CSS + AMD script), instantiate the shared WebMap/MapView,
+  // attach extent/size/click watchers for the locate beacon, and clean up on unmount.
   useEffect(() => {
     if (!document.getElementById("arcgis-430-css")) {
       const arcCss = document.createElement("link");
@@ -522,6 +574,7 @@ export default function App() {
     };
   }, []);
 
+  // Sync GraphicsLayer pins whenever the user switches to/from Attractions or selects an item.
   useEffect(() => {
     if (!mapReady || !attractionsLayerRef.current || !esriModulesRef.current) return;
     const layer = attractionsLayerRef.current;
@@ -576,6 +629,8 @@ export default function App() {
     selectedSchoolData,
   ]);
 
+  // Sign in anonymously on first load so Firestore rules (`request.auth != null`) allow guest browsing
+  // while keeping guest data separate from permanent email/password student accounts.
   useEffect(() => {
     const initAuth = async () => {
       try {
@@ -597,6 +652,7 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Subscribe to the active Firebase user's private profile document (or initialize defaults on first visit).
   useEffect(() => {
     if (!user) return;
 
@@ -665,6 +721,8 @@ export default function App() {
     return () => unsubProfile();
   }, [user]);
 
+  // Subscribe to public school-scoped Firestore collections (events, event_requests, campus_chats),
+  // seeding initial school records if the collections are empty on first load.
   useEffect(() => {
     if (!user) {
       setEvents(
@@ -836,12 +894,14 @@ export default function App() {
     };
   }, [user, selectedSchoolId]);
 
+  // Auto-scroll the campus chat feed to the newest message whenever the Chats tab is visible.
   useEffect(() => {
     if (activeTab === "Chats" && chatEndRef.current) {
       chatEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [chatMessages, activeTab]);
 
+  // Lazy-load the active school's static catalog index and per-term section JSON when Classes is opened.
   useEffect(() => {
     if (activeTab !== "Classes") return;
     const catalogConfig = selectedSchool.catalog;
@@ -929,6 +989,11 @@ export default function App() {
     catalogBySchool,
   ]);
 
+  // -------------------------------------------------------------------------
+  // Feedback, Swoop Buddy Speech Synthesis & XP Gamification Handlers
+  // -------------------------------------------------------------------------
+
+  /** Displays a transient toast notification for 3.5 seconds. */
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
@@ -936,6 +1001,7 @@ export default function App() {
     }, 3500);
   };
 
+  /** Updates Swoop Buddy's speech bubble and optionally reads it aloud via Web Speech API. */
   const buddySay = (text) => {
     setBuddyText(text);
     if (voiceEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -949,6 +1015,7 @@ export default function App() {
     }
   };
 
+  /** Enables/mutes Swoop Buddy text-to-speech and cancels active utterances when muted. */
   const toggleVoice = () => {
     setVoiceEnabled((prev) => {
       const next = !prev;
@@ -959,6 +1026,7 @@ export default function App() {
     });
   };
 
+  /** Cycles a random school-specific campus tip in Swoop Buddy when clicked. */
   const handleBuddyClick = () => {
     const tips = selectedSchoolData.buddyTips;
     if (tips.length > 0) {
@@ -966,6 +1034,7 @@ export default function App() {
     }
   };
 
+  /** Adds XP to the student's profile, rolls over 100-XP level thresholds, and persists to Firestore. */
   const awardXP = async (amount, customMessage) => {
     let nextXP = studentProfile.xp + amount;
     let nextLevel = studentProfile.level;
@@ -1008,6 +1077,11 @@ export default function App() {
     }
   };
 
+  // -------------------------------------------------------------------------
+  // Map Beacon, School/Campus Switcher & Feature Locate Handlers
+  // -------------------------------------------------------------------------
+
+  /** Clears any active pulsing beacon overlay and pending auto-hide timeout. */
   const clearBlinkMarker = () => {
     if (blinkTimeoutRef.current) {
       clearTimeout(blinkTimeoutRef.current);
@@ -1017,6 +1091,7 @@ export default function App() {
     setBlinkMarkerPos(null);
   };
 
+  /** Activates a timed pulsing screen-space beacon over an ArcGIS map point. */
   const triggerBlinkAtPoint = (point, label, durationMs = 3000) => {
     if (!point) return;
     if (blinkTimeoutRef.current) {
@@ -1037,6 +1112,7 @@ export default function App() {
     }, durationMs);
   };
 
+  /** Switches active university, resets school-scoped forms/selections, and pans ArcGIS MapView. */
   const handleSchoolChange = (schoolId) => {
     const school = SCHOOLS.find((item) => item.id === schoolId);
     if (!school) return;
@@ -1103,6 +1179,7 @@ export default function App() {
     }
   };
 
+  /** Pans/zooms the ArcGIS MapView to the selected campus within the current university. */
   const handleCampusChange = (campusId) => {
     const campus = selectedSchool.campuses.find((item) => item.id === campusId);
     if (!campus) return;
@@ -1129,6 +1206,7 @@ export default function App() {
     }
   };
 
+  /** Switches the Attractions sub-region (e.g., Campus vs. Ypsi) and flies the map to its center. */
   const handleAttractionRegionChange = (regionId) => {
     setAttractionRegion(regionId);
     setSelectedAttractionId(null);
@@ -1147,6 +1225,7 @@ export default function App() {
     }
   };
 
+  /** Focuses the map on an attraction card, opens its popup, and triggers the 3s blinking beacon. */
   const handleLocateAttraction = (attr) => {
     const regionCfg = selectedSchoolData.attractions.regions.find(
       (region) => region.id === attr.region
@@ -1169,6 +1248,11 @@ export default function App() {
     });
   };
 
+  /**
+   * Locates a building, event, dining spot, or POI on the ArcGIS MapView.
+   * Queries visible ArcGIS FeatureLayers first (matching aliases/normalized names),
+   * then falls back to `verifiedCoordinates` or the item's raw `(lng, lat)` pair.
+   */
   const handleLocateItem = async (lng, lat, label, buildingQuery, options = {}) => {
     if (!mapViewRef.current || !webMapRef.current) {
       showToast("Map is still initializing—try again in a moment!");
@@ -1305,6 +1389,11 @@ export default function App() {
     );
   };
 
+  // -------------------------------------------------------------------------
+  // Event RSVP, Calendar Export & Approval Queue Handlers
+  // -------------------------------------------------------------------------
+
+  /** Toggles the user's RSVP on an event, awards one-time +25 XP, and syncs Firestore counts. */
   const handleToggleAttending = async (ev) => {
     const eventProfileKey = getEventProfileKey(
       ev.schoolId || selectedSchoolId,
@@ -1388,6 +1477,7 @@ export default function App() {
     }
   };
 
+  /** Opens a pre-filled Google Calendar event creation template in a new browser tab. */
   const addToGoogleCalendar = (ev) => {
     const startTime = new Date(ev.time).toISOString().replace(/-|:|\.\d\d\d/g, "");
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
@@ -1398,6 +1488,7 @@ export default function App() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  /** Submits a new event form into the active school's Firestore `eventRequests` approval queue. */
   const handleCreateEventSubmit = async (e) => {
     e.preventDefault();
     const defaultEventLocation = getDefaultEventLocation(
@@ -1455,6 +1546,7 @@ export default function App() {
     }
   };
 
+  /** Publishes a pending event request to the live `events` collection and awards +30 XP. */
   const handleApproveRequest = async (req) => {
     try {
       const approvedEvent = {
@@ -1504,6 +1596,7 @@ export default function App() {
     }
   };
 
+  /** Deletes a pending event request from the approval queue without publishing it. */
   const handleDeclineRequest = async (req) => {
     try {
       await deleteDoc(
@@ -1524,6 +1617,11 @@ export default function App() {
     }
   };
 
+  // -------------------------------------------------------------------------
+  // Class Schedule Persistence & Campus Chat Handlers
+  // -------------------------------------------------------------------------
+
+  /** Saves updated per-term schedules for the active school to React state and Firestore. */
   const persistTermSchedules = async (updatedSchedulesByTerm) => {
     const updatedSchedulesBySchool = {
       ...studentProfile.savedSchedulesBySchool,
@@ -1562,6 +1660,7 @@ export default function App() {
     }
   };
 
+  /** Adds a manually entered class (campus building + optional room, Online, or TBA) and awards +15 XP. */
   const handleAddClass = async (e) => {
     e.preventDefault();
     if (!newClassForm.course.trim()) return;
@@ -1619,6 +1718,7 @@ export default function App() {
     );
   };
 
+  /** Adds a section selected from the pre-fetched Banner SSB catalog JSON and awards +15 XP. */
   const handleAddCatalogSection = async (sec) => {
     const currentTermClasses =
       studentProfile.savedSchedulesBySchool?.[selectedSchoolId]?.[
@@ -1668,6 +1768,7 @@ export default function App() {
     );
   };
 
+  /** Removes a saved class from the active school and semester schedule. */
   const handleRemoveClass = async (classId) => {
     const currentTermClasses =
       studentProfile.savedSchedulesBySchool?.[selectedSchoolId]?.[
@@ -1680,6 +1781,7 @@ export default function App() {
     await persistTermSchedules(updatedSchedulesByTerm);
   };
 
+  /** Posts a message to the active school/channel chat collection in Firestore and awards +5 XP. */
   const handleSendChat = async (e) => {
     e.preventDefault();
     if (!chatInput.trim()) return;
@@ -1715,6 +1817,11 @@ export default function App() {
     }
   };
 
+  // -------------------------------------------------------------------------
+  // Student Account Auth & Page-Destroy Easter Egg Handlers
+  // -------------------------------------------------------------------------
+
+  /** Signs in or registers a permanent email/password student account and seeds/loads Firestore data. */
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
@@ -1786,6 +1893,7 @@ export default function App() {
     }
   };
 
+  /** Signs out of the student account and reverts to an anonymous guest session. */
   const handleSignOut = async () => {
     try {
       await signOut(auth);
@@ -1797,6 +1905,7 @@ export default function App() {
     }
   };
 
+  /** Triggers a 2.8-second screen-shake and falling meteorite animation Easter egg. */
   const triggerMeteorites = () => {
     buddySay("MAYDAY! Meteorites incoming! Campus portal core collapsing!");
     setIsDestroying(true);
@@ -1849,6 +1958,7 @@ export default function App() {
         </div>
       )}
 
+      {/* Top Navigation Bar: School/Campus selectors, Tab bar, Auth, XP badge, Destroy & Settings */}
       <header className="bg-emu-green text-white shadow-lg z-20">
         <div className="max-w-full mx-auto px-4 lg:px-6 py-3 flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center space-x-4">
@@ -1976,7 +2086,9 @@ export default function App() {
         </div>
       </header>
 
+      {/* Main Split-Pane Workspace: Left content tabs (50%) + Right ArcGIS MapView (50%) */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        {/* Left Pane: Active Tab Content */}
         <div className="w-full md:w-1/2 p-5 overflow-y-auto emu-scrollbar border-r border-gray-200 bg-gray-50 flex flex-col">
           {activeTab === "Events" && (
             <>
@@ -2787,6 +2899,7 @@ export default function App() {
           )}
         </div>
 
+        {/* Right Pane: ArcGIS MapView, Pulsing Locate Beacon & Active Region Pill */}
         <div className="w-full md:w-1/2 relative h-80 md:h-auto overflow-hidden">
           <div id="emuMapView" ref={mapContainerRef} />
           {blinkMarkerPos && blinkMarkerPos.visible && (
@@ -2813,6 +2926,7 @@ export default function App() {
         </div>
       </div>
 
+      {/* Floating Swoop Campus Guide Widget (bottom-left) */}
       <div className="fixed bottom-4 left-4 z-40 flex items-end space-x-3 pointer-events-none">
         <button
           onClick={handleBuddyClick}
@@ -2842,6 +2956,7 @@ export default function App() {
         </div>
       </div>
 
+      {/* Modal: Selected Event Details */}
       {selectedEventModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border-t-8 border-emu-green">
@@ -2896,6 +3011,7 @@ export default function App() {
         </div>
       )}
 
+      {/* Modal: Create New Campus Event Request */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 border-t-8 border-emu-green max-h-[90vh] overflow-y-auto">
@@ -3053,6 +3169,7 @@ export default function App() {
         </div>
       )}
 
+      {/* Modal: Student Sign In / Sign Up */}
       {showAuthModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border-t-8 border-emu-green">
@@ -3188,6 +3305,7 @@ export default function App() {
         </div>
       )}
 
+      {/* Modal: Portal Settings & Firebase Connection Status */}
       {showSettingsModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border-t-8 border-emu-green">

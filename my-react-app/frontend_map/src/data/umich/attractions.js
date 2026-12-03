@@ -1,3 +1,9 @@
+/**
+ * University of Michigan regional Attractions & Landmarks dataset (`Ann Arbor`).
+ * Plotted onto the shared ArcGIS GraphicsLayer when the Attractions tab is active.
+ */
+
+/** Sub-region switcher metadata for U-M Attractions. */
 export const ATTRACTION_REGIONS = [
   {
     id: "Ann Arbor",
@@ -9,6 +15,7 @@ export const ATTRACTION_REGIONS = [
   },
 ];
 
+/** Curated Ann Arbor landmarks and museums grouped by region key. */
 export const ATTRACTIONS_BY_REGION = {
   "Ann Arbor": [
     {

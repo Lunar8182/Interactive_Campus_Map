@@ -1,3 +1,10 @@
+/**
+ * EMU regional Attractions & Landmarks dataset.
+ * Defines the sub-region tab definitions (`Campus` and `Ypsi`) along with
+ * their map viewport defaults and curated landmark points plotted on the ArcGIS GraphicsLayer.
+ */
+
+/** Sub-region switcher tabs for the EMU Attractions view. */
 export const ATTRACTION_REGIONS = [
   {
     id: "Campus",
@@ -17,6 +24,7 @@ export const ATTRACTION_REGIONS = [
   },
 ];
 
+/** Landmarks grouped by region key (`Campus`, `Ypsi`). */
 export const ATTRACTIONS_BY_REGION = {
   Campus: [
     {

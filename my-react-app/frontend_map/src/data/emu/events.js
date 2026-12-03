@@ -1,3 +1,9 @@
+/**
+ * Initial EMU campus events and pending approval requests seeded into Firestore
+ * when the public `events` collection is empty, plus legacy image URL sanitization.
+ */
+
+/** Default approved campus events shown on the Events tab. */
 export const SEED_EVENTS = [
   {
     seedId: "seed_event_1",
@@ -40,6 +46,7 @@ export const SEED_EVENTS = [
   },
 ];
 
+/** Default pending event submissions populating the REQUESTS approval queue. */
 export const SEED_REQUESTS = [
   {
     seedId: "seed_req_1",
@@ -82,6 +89,7 @@ export const SEED_REQUESTS = [
   },
 ];
 
+/** Automatic repair rule replacing broken Google redirect image URLs in older Firestore docs. */
 export const EVENT_IMAGE_FIX = {
   invalidSubstring: "google.com/imgres",
   image:

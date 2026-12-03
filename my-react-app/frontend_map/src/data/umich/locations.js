@@ -1,3 +1,9 @@
+/**
+ * University of Michigan dining venues and campus POIs filtered by `campusId`
+ * (`ann-arbor`, `dearborn`, `flint`) in `App.jsx`.
+ */
+
+/** U-M dining halls and campus cafes across Ann Arbor, Dearborn, and Flint. */
 export const FOOD_LOCATIONS = [
   {
     id: "um-food-south-quad",
@@ -131,6 +137,7 @@ export const FOOD_LOCATIONS = [
   },
 ];
 
+/** U-M libraries, health services, student unions, and recreation centers by campus. */
 export const POINTS_OF_INTEREST = [
   {
     id: "um-poi-shapiro",

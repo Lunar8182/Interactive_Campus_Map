@@ -1,3 +1,11 @@
+/**
+ * EMU Banner SSB Class Catalog Sync Script (`npm run sync:classes`)
+ *
+ * Queries Eastern Michigan University's Ellucian Banner 9 StudentRegistrationSsb API,
+ * normalizes course sections and meeting times, maps building codes against
+ * `scripts/emu-buildings.json` to attach canonical names and campus coordinates,
+ * and writes `catalog-index.json` + `classes-<term>.json` into `public/data/`.
+ */
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,9 +14,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "..");
 
+/** Public Ellucian Banner SSB base endpoint for EMU course search. */
 const BANNER_BASE_URL =
   "https://bannerweb.oci.emich.edu/StudentRegistrationSsb/ssb";
 
+/** Parses CLI flags (`--terms`, `--out`, `--buildings`, `--delay`, `--strict`). */
 function parseArgs(argv) {
   const args = {
     terms: null,
@@ -38,10 +48,12 @@ function parseArgs(argv) {
   return args;
 }
 
+/** Async delay helper used between paginated Banner SSB requests. */
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Decodes HTML entities commonly returned in Banner course titles and building names. */
 function decodeHtmlEntities(str) {
   if (typeof str !== "string") return str ?? "";
   return str
@@ -57,6 +69,7 @@ function decodeHtmlEntities(str) {
     );
 }
 
+/** Converts 4-digit 24-hour Banner time strings ("1300") into 12-hour strings ("1:00 PM"). */
 function format12HourTime(hhmm) {
   if (!hhmm || typeof hhmm !== "string" || hhmm.length < 3) return null;
   const padded = hhmm.padStart(4, "0");
@@ -68,6 +81,7 @@ function format12HourTime(hhmm) {
   return `${hour12}:${minute} ${suffix}`;
 }
 
+/** Encodes Banner boolean weekday flags into compact `MTWRFSU` strings. */
 function formatDays(mt) {
   if (!mt) return "";
   let days = "";
@@ -81,6 +95,7 @@ function formatDays(mt) {
   return days;
 }
 
+/** Minimal in-memory cookie jar required because Banner SSB binds search state to session cookies. */
 class CookieJar {
   constructor() {
     this.cookies = new Map();
@@ -112,6 +127,7 @@ class CookieJar {
   }
 }
 
+/** Performs an HTTP fetch with exponential backoff retries on 429/5xx/network errors. */
 async function fetchWithRetry(url, options = {}, attempts = 3) {
   let lastErr;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -131,6 +147,7 @@ async function fetchWithRetry(url, options = {}, attempts = 3) {
   throw lastErr;
 }
 
+/** Fetches available academic terms from Banner SSB. */
 async function fetchAvailableTerms() {
   const res = await fetchWithRetry(
     `${BANNER_BASE_URL}/classSearch/getTerms?offset=1&max=20`
@@ -141,6 +158,7 @@ async function fetchAvailableTerms() {
   return res.json();
 }
 
+/** Initializes a Banner search session for `termCode` and pages through all course sections. */
 async function fetchTermSections(termCode, delayMs) {
   const jar = new CookieJar();
   const baseHeaders = {
@@ -207,6 +225,10 @@ async function fetchTermSections(termCode, delayMs) {
   return { totalCount: totalCount ?? allRows.length, rows: allRows };
 }
 
+/**
+ * Transforms a raw Banner SSB section payload into the frontend's normalized schema,
+ * resolving building codes against `buildingsMap` and tracking any unmapped codes.
+ */
 function normalizeSection(raw, buildingsMap, unmappedTracker) {
   const crn = String(raw.courseReferenceNumber || "").trim();
   const subject = String(raw.subject || "").trim();
@@ -354,6 +376,7 @@ function normalizeSection(raw, buildingsMap, unmappedTracker) {
   };
 }
 
+/** CLI orchestrator: loads building map, fetches target terms, writes JSON artifacts, and reports unmapped codes. */
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const buildingsRaw = await fs.readFile(args.buildings, "utf8");

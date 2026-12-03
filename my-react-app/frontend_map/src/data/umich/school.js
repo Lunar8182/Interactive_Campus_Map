@@ -1,3 +1,8 @@
+/**
+ * University of Michigan (U-M) school configuration.
+ * Declares isolated Firestore collections (`*_umich`), the ArcGIS U-M Building Footprints
+ * FeatureLayer overlay, and Ann Arbor / Dearborn / Flint campus presets.
+ */
 export const UMICH_SCHOOL = {
   id: "umich",
   name: "University of Michigan",

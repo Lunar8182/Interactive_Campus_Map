@@ -1,3 +1,9 @@
+/**
+ * University of Michigan (U-M) domain data aggregator.
+ * Supplies regional Ann Arbor attractions, campus dining/POIs across Ann Arbor,
+ * Dearborn, and Flint, and empty placeholders where U-M catalog/floor integrations
+ * are not yet configured.
+ */
 import { ATTRACTIONS_BY_REGION, ATTRACTION_REGIONS } from "./attractions";
 import { FOOD_LOCATIONS, POINTS_OF_INTEREST } from "./locations";
 

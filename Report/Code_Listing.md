@@ -1,7 +1,5 @@
 # Interactive Campus Map — Complete Code Listing
 
-Generated after completing programmer documentation comments across the repository on `colin_branch`.
-
 ## Table of Contents
 
 1. `.firebaserc`

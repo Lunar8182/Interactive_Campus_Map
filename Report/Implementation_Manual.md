@@ -106,7 +106,6 @@ The application follows a **Split-Pane Spatial Workspace** paired with a **Regis
 
 ## 5. Implementation
 
-### 5.1 Technical Implementation Overview
 - **Frontend Stack:** React 19 SPA compiled by Vite (`src/main.jsx` -> `src/App.jsx`), styled with Tailwind CSS utility classes + custom EMU CSS variables/keyframes (`src/App.css`, `src/index.css`).
 - **ArcGIS Integration:** Loaded asynchronously from `https://js.arcgis.com/4.30/` via RequireJS AMD (`window.require`). `App.jsx` maintains imperative refs (`mapViewRef`, `webMapRef`, `esriModulesRef`, `attractionsLayerRef`, `schoolLayersBySchoolRef`, `selectedMapConfigRef`) so React re-renders do not tear down the WebGL map instance.
 - **Firestore Schema (`/artifacts/emu-campus-portal/...`):**
@@ -116,18 +115,9 @@ The application follows a **Split-Pane Spatial Workspace** paired with a **Regis
     - `public/data/event_requests` & `event_requests_umich`
     - `public/data/campus_chats` & `campus_chats_umich`
 - **Banner SSB Catalog Pipeline (`scripts/fetch-emu-classes.mjs`):** Uses a custom `CookieJar` to persist Banner session cookies between `/term/search` and paginated `/searchResults/searchResults` calls, decodes HTML entities, formats `MTWRFSU` days and 12-hour times, resolves building codes via `scripts/emu-buildings.json`, and emits `catalog-index.json` + `classes-<term>.json`.
+- **CI/CD Deployment:** GitHub Actions workflows (`.github/workflows/firebase-hosting-merge.yml` and `firebase-hosting-pull-request.yml`) build `my-react-app/frontend_map` and publish preview/live bundles to Firebase Hosting (`emumap-c36a9`).
 
-### 5.2 Implementation Blame (Git History & Team Contributions)
-
-Attribution below combines verified repository commit/blame history (`git log` / `git blame` from `d5f6033` through `40fe52b`) with team architectural roles:
-
-| Contributor | Features & Modules Owned | Key Commits / Evidence |
-| :--- | :--- | :--- |
-| **Josh** | • Created the **original, handmade ArcGIS map overlay** for EMU campus buildings (`WebMap` portal item `bf9349e436fd4cdca9f01a2b94390f81`).<br>• Configured the **ArcGIS JS API (`4.30`) integration** (`WebMap`, `MapView`, popups, and locate behavior) to work with the React portal.<br>• Created the **initial website layout** delivered in the first substantial codebase commit (`a1f24a3`). | Handcrafted ArcGIS WebMap `bf9349e436fd4cdca9f01a2b94390f81`, initial portal UI & ArcGIS integration landed in `a1f24a3` |
-| **Chase Kowalsky** | • **Configured and set up the Firebase architecture**: project `emumap-c36a9` (`.firebaserc`, `firebase.json`), Firebase Auth, Cloud Firestore rules (`firestore.rules`) & indexes (`firestore.indexes.json`), and Firebase Hosting.<br>• **Configured GitHub CI/CD integrations**: `.github/workflows/firebase-hosting-merge.yml` & `firebase-hosting-pull-request.yml`.<br>• Initial repository & React setup, Firebase dependency wiring, title/favicon branding, CSS fixes, building alias tuning for map lookup, README setup docs, and early portal refinements. | `d5f6033`, `6d3801b`, `a1f24a3`, `8dea4ab`, `f76a948`, `87e871f`, `5aec220`, `4870ff7`, `07bc246`, `5634ffe`, `0439de4` (`git blame`: 1,691 lines in `App.jsx`, 103 lines in `App.css`) |
-| **Colin / `colinhart2004`** | • Built the **EMU 2026–2027 Banner SSB class catalog pipeline** (`scripts/fetch-emu-classes.mjs`, `scripts/emu-buildings.json`, `public/data/catalog-index.json`, `classes-202710.json`, `classes-202720.json`) and catalog search UI.<br>• Overhauled the class schedule into the **7-day weekly timeline** (`ClassScheduleTimeline.jsx`, `computeDayLayout`, `buildTimelineSchedule`).<br>• Built the **Campus / Ypsi Attractions switcher**, `GraphicsLayer` pins, map locate integration, and **3-second auto-hiding blinking beacon** (`App.jsx`, `App.css`, `attractions.js`).<br>• Implemented **separate per-term schedule tracking** (Fall 2026 vs. Winter 2027) and legacy Firestore schedule migration (`#2`). | `1cc20b5`, `d26e795`, `5ab0e63`, `342f72c`, `f86f01e`, `77b5a53`, `a6ed5a5` (`git blame`: 650 lines in `App.jsx`, 583 lines in `ClassScheduleTimeline.jsx`, 487 lines in `fetch-emu-classes.mjs`, 179 lines in `emu/attractions.js`, 77 lines in `App.css`) |
-| **William Wright** | • Implemented **`BuildingFloorWidget.jsx`**, **`buildingFloors.js`**, and the 10-case **`buildingFloors.test.js`** suite.<br>• Added optional room input to manual class entry and wired room floor diagrams into `ClassScheduleTimeline` detail cards.<br>• Simplified floor widget label display and fixed sticky header `isolate` / `z-index` layering behind the schedule days header. | `a19a21f`, `4cd7b13`, `3fe6abd` (`git blame`: 219 lines in `buildingFloors.js`, 121 lines in `ClassScheduleTimeline.jsx`, 69 lines in `BuildingFloorWidget.jsx`, 37 lines in `App.jsx`) |
-| **`EliBailey8979`** | • Designed and implemented **multi-school capabilities** and added **University of Michigan** (`Ann Arbor`, `Dearborn`, `Flint` campuses, U-M `FeatureLayer`, dining, POIs, Ann Arbor attractions).<br>• Refactored hardcoded EMU data out of `App.jsx` into `src/data/index.js`, `schools.js`, `src/data/emu/*`, and `src/data/umich/*`, and generalized per-school schedules (`savedSchedulesBySchool`), events, requests, chats, and shared ArcGIS layer toggling. | `40fe52b` (`git blame`: 747 lines in `App.jsx`, 249 lines in `emu/locations.js`, full `src/data/umich/*` & `src/data/schools.js` / `index.js`) |
+*(For team work allocation and git-blame-backed feature ownership, see [Implementation_Plan.md](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/Report/Implementation_Plan.md).)*
 
 ---
 

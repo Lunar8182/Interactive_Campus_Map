@@ -4,15 +4,11 @@
 
 ## 1. Problem Statement
 
-**Original Draft:**
-> *"There is no unified, user-friendly way for an EMU student currently to centralize their class schedules, map, campus events, and campus attraction information in one place. This app attempts to be this centralized location."*
-
-**Workshopped Problem Statement:**
-> University students—starting with Eastern Michigan University (EMU) and extending to neighboring institutions such as the University of Michigan (U-M)—currently navigate a fragmented ecosystem of disconnected university tools: course registration portals (Ellucian Banner) for class schedules, static PDFs or generic maps for campus buildings, disparate social feeds for student events and dining hours, and external sites for local landmarks and campus services. This fragmentation forces constant context-switching, obscures the spatial relationship between where a student needs to be and when, and creates unnecessary friction for new and returning students alike.
+> University students—starting with Eastern Michigan University (EMU) and extending to neighboring institutions such as the University of Michigan (U-M)—currently navigate a fragmented ecosystem of disconnected university tools: course registration portals (Ellucian Banner) for class schedules, static PDFs or generic maps for campus buildings, disparate social feeds for student events and dining hours, and external sites for local landmarks and campus services. This fragmentation forces constant context-switching, obscures the spatial relationship between where a student needs to be and at what time. This creates unnecessary friction for new and returning students alike.
 >
 > **The Interactive Campus Map Portal** addresses this gap by providing a single, unified, user-friendly web application that centralizes live interactive campus mapping, official semester class scheduling with room-level floor visualization, community-moderated campus events, dining and essential service directories, regional attractions, and real-time student chat in one cohesive workspace.
 
-### Core Tenets Derived from the Problem Statement
+### Core Motivations 
 1. **Centralization ("One Place"):** Consolidate academic schedules, spatial campus navigation, events, dining, attractions, services, and peer chat into one unified interface.
 2. **User-Friendliness & Low Friction:** Provide immediate guest usability alongside optional email/password persistence, clear plain-English controls, and playful engagement (Swoop Campus Guide & XP leveling).
 3. **Spatial-Temporal Awareness:** Pair every schedule block, event, dining venue, POI, and attraction directly with live interactive map coordinates, building popups, and floor indicators.
@@ -77,8 +73,6 @@ The application follows a **Split-Pane Spatial Workspace** paired with a **Regis
 
 ## 4. Functional Requirements
 
-Derived directly from the current operational behavior of the application:
-
 - **FR-1 Authentication & Session Modes:**
   - The system shall establish an anonymous Firebase session automatically on load for guest browsing.
   - The system shall allow users to create an email/password student account (capturing Name, Major, Email, Password `>= 6` chars) or sign in to an existing account, syncing `studentProfile` state with Firestore, and sign out back to a guest session.
@@ -110,7 +104,7 @@ Derived directly from the current operational behavior of the application:
 
 ---
 
-## 5. Implementation & Implementation Blame
+## 5. Implementation
 
 ### 5.1 Technical Implementation Overview
 - **Frontend Stack:** React 19 SPA compiled by Vite (`src/main.jsx` -> `src/App.jsx`), styled with Tailwind CSS utility classes + custom EMU CSS variables/keyframes (`src/App.css`, `src/index.css`).
@@ -139,11 +133,11 @@ Attribution below combines verified repository commit/blame history (`git log` /
 
 ## 6. Application Programs (Repo-Internal Modules Only)
 
-> **Scope Note:** In accordance with project specifications, this section documents **only modules owned inside this repository**. External third-party libraries (`react`, `react-dom`, `firebase/*`, `lucide-react`, ArcGIS JS SDK AMD modules, Tailwind CDN, and Node built-ins) are intentionally omitted.
+> **Scope Note:** This section documents **only modules owned inside this repository**. External third-party libraries (`react`, `react-dom`, `firebase/*`, `lucide-react`, ArcGIS JS SDK AMD modules, Tailwind CDN, and Node built-ins) are omitted.
 
 ### 6.1 Repo-Internal Module Calling & Import Matrix
 
-| Caller / Source Module | Calls / Imports / Loads (Repo-Internal Only) | Purpose |
+| Caller / Source Module | Calls / Imports / Loads | Purpose |
 | :--- | :--- | :--- |
 | `my-react-app/frontend_map/index.html` | `src/main.jsx` (via `<script type="module">`) | Bootstraps the client SPA inside `#root`. |
 | `my-react-app/frontend_map/src/main.jsx` | `src/index.css`, `src/App.jsx` (`App`) | Applies global CSS reset and mounts `<App />`. |

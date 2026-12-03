@@ -41,9 +41,10 @@ export default function BuildingFloorWidget({ building, room }) {
 
   return (
     <div
-      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white/85 border border-green-200/90 shrink-0"
+      className="inline-flex p-1.5 rounded-lg bg-white/85 border border-green-200/90 shrink-0"
       role="img"
       aria-label={ariaLabel}
+      title={ariaLabel}
     >
       <div className="flex flex-col gap-[2px]" aria-hidden="true">
         {stackTopToBottom.map((floorKey) => {
@@ -64,15 +65,6 @@ export default function BuildingFloorWidget({ building, room }) {
             </div>
           );
         })}
-      </div>
-
-      <div className="min-w-0 leading-tight">
-        <div className="text-[11px] font-bold text-emu-dark truncate max-w-[140px]">
-          {building}
-        </div>
-        <div className="text-[10px] font-semibold text-gray-600 mt-0.5">
-          {floorSummary ? `${floorSummary} • Rm ${displayRoom}` : `Rm ${displayRoom}`}
-        </div>
       </div>
     </div>
   );

@@ -387,10 +387,10 @@ export default function ClassScheduleTimeline({
         </div>
       ) : viewMode === "timeline" ? (
         <>
-          <div className="overflow-x-auto emu-scrollbar border border-gray-200 rounded-lg bg-white">
+          <div className="isolate overflow-x-auto emu-scrollbar border border-gray-200 rounded-lg bg-white">
             <div className="min-w-[500px] max-h-[440px] overflow-y-auto emu-scrollbar">
               <div
-                className="sticky top-0 z-10 grid bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-700"
+                className="sticky top-0 z-20 grid bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-700"
                 style={{ gridTemplateColumns: "44px repeat(7, minmax(0, 1fr))" }}
               >
                 <div className="py-2 px-1 text-center text-[10px] text-gray-400 border-r border-gray-200">
@@ -411,7 +411,7 @@ export default function ClassScheduleTimeline({
               </div>
 
               <div
-                className="grid relative"
+                className="grid relative z-0"
                 style={{
                   gridTemplateColumns: "44px repeat(7, minmax(0, 1fr))",
                   height: `${totalHeight}px`,
@@ -454,7 +454,7 @@ export default function ClassScheduleTimeline({
 
                       {isToday && showNowLine && (
                         <div
-                          className="absolute left-0 right-0 border-t-2 border-red-400 z-10 pointer-events-none"
+                          className="absolute left-0 right-0 border-t-2 border-red-400 z-20 pointer-events-none"
                           style={{ top: `${nowTopPx}px` }}
                         />
                       )}
@@ -489,12 +489,12 @@ export default function ClassScheduleTimeline({
                             title={`${blk.course} • ${blk.building}${
                               blk.room ? ` ${blk.room}` : ""
                             }`}
-                            className={`absolute z-10 text-left px-1 py-0.5 rounded border-l-4 overflow-hidden transition-shadow ${
+                            className={`absolute text-left px-1 py-0.5 rounded border-l-4 overflow-hidden transition-shadow ${
                               blk.theme.bg
                             } ${blk.theme.border} ${blk.theme.text} ${
                               isSelected
-                                ? "ring-2 ring-emu-green shadow-md z-20"
-                                : "hover:shadow-sm"
+                                ? "ring-2 ring-emu-green shadow-md z-30"
+                                : "z-10 hover:shadow-sm"
                             }`}
                             style={{
                               top: `${topPx}px`,

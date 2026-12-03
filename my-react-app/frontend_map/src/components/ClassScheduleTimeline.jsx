@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Calendar, Clock, List, MapPin, Trash2, X } from "lucide-react";
+import BuildingFloorWidget from "./BuildingFloorWidget";
 
 export const DAYS = [
   { code: "M", short: "Mon" },
@@ -289,6 +290,7 @@ export default function ClassScheduleTimeline({
 }) {
   const [viewMode, setViewMode] = useState("timeline");
   const [selectedClassId, setSelectedClassId] = useState(null);
+  const [selectedBlockKey, setSelectedBlockKey] = useState(null);
 
   const { blocksByDay, unscheduled, startHour, endHour } = useMemo(
     () => buildTimelineSchedule(savedClasses),
@@ -299,6 +301,17 @@ export default function ClassScheduleTimeline({
     () => savedClasses.find((c) => c.id === selectedClassId) || null,
     [savedClasses, selectedClassId]
   );
+
+  const selectedBlock = useMemo(() => {
+    if (!selectedBlockKey) return null;
+    for (const day of DAYS) {
+      const match = (blocksByDay[day.code] || []).find(
+        (b) => b.key === selectedBlockKey
+      );
+      if (match) return match;
+    }
+    return null;
+  }, [blocksByDay, selectedBlockKey]);
 
   const hours = useMemo(() => {
     const arr = [];
@@ -461,11 +474,18 @@ export default function ClassScheduleTimeline({
                           <button
                             key={blk.key}
                             type="button"
-                            onClick={() =>
-                              setSelectedClassId((prev) =>
-                                prev === blk.classId ? null : blk.classId
-                              )
-                            }
+                            onClick={() => {
+                              if (
+                                selectedClassId === blk.classId &&
+                                selectedBlockKey === blk.key
+                              ) {
+                                setSelectedClassId(null);
+                                setSelectedBlockKey(null);
+                              } else {
+                                setSelectedClassId(blk.classId);
+                                setSelectedBlockKey(blk.key);
+                              }
+                            }}
                             title={`${blk.course} • ${blk.building}${
                               blk.room ? ` ${blk.room}` : ""
                             }`}
@@ -507,72 +527,100 @@ export default function ClassScheduleTimeline({
             </div>
           </div>
 
-          {selectedClass && (
-            <div className="bg-emu-light/60 border border-green-200 rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-extrabold text-emu-dark">
-                    {selectedClass.course}
-                  </span>
-                  {selectedClass.crn && (
-                    <span className="text-[10px] text-gray-500">
-                      CRN {selectedClass.crn}
+          {selectedClass && (() => {
+            const detailBuilding =
+              selectedBlock?.building || selectedClass.building;
+            const detailRoom = selectedBlock
+              ? selectedBlock.room
+              : selectedClass.room;
+            const detailIsOnline = selectedBlock
+              ? selectedBlock.isOnline
+              : selectedClass.isOnline;
+            const showFloorWidget =
+              Boolean(detailRoom && String(detailRoom).trim()) &&
+              !detailIsOnline &&
+              !selectedClass.isTba &&
+              selectedClass.locationType !== "off-campus";
+
+            return (
+              <div className="bg-emu-light/60 border border-green-200 rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-extrabold text-emu-dark">
+                      {selectedClass.course}
                     </span>
+                    {selectedClass.crn && (
+                      <span className="text-[10px] text-gray-500">
+                        CRN {selectedClass.crn}
+                      </span>
+                    )}
+                    {getLocationBadge(selectedClass)}
+                  </div>
+                  {selectedClass.title && (
+                    <p className="font-semibold text-gray-800 truncate">
+                      {selectedClass.title}
+                    </p>
                   )}
-                  {getLocationBadge(selectedClass)}
-                </div>
-                {selectedClass.title && (
-                  <p className="font-semibold text-gray-800 truncate">
-                    {selectedClass.title}
+                  <p className="text-gray-600 flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-emu-green shrink-0" />
+                    <span>
+                      {detailBuilding}
+                      {detailRoom ? ` ${detailRoom}` : ""} •{" "}
+                      {selectedClass.time}
+                    </span>
                   </p>
+                </div>
+
+                {showFloorWidget && (
+                  <BuildingFloorWidget
+                    building={detailBuilding}
+                    room={detailRoom}
+                  />
                 )}
-                <p className="text-gray-600 flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-emu-green shrink-0" />
-                  <span>
-                    {selectedClass.building}
-                    {selectedClass.room ? ` ${selectedClass.room}` : ""} •{" "}
-                    {selectedClass.time}
-                  </span>
-                </p>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {!selectedClass.isOnline &&
+                    !selectedClass.isTba &&
+                    !(
+                      selectedClass.locationType === "off-campus" &&
+                      typeof selectedClass.lng !== "number"
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => onLocateClass(selectedClass)}
+                        className="px-2.5 py-1 bg-emu-green hover:bg-emu-dark text-white rounded-md font-bold flex items-center gap-1"
+                      >
+                        <MapPin className="w-3 h-3" />
+                        <span>Locate on Map</span>
+                      </button>
+                    )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRemoveClass(selectedClass.id);
+                      setSelectedClassId(null);
+                      setSelectedBlockKey(null);
+                    }}
+                    className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-md font-bold flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remove</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedClassId(null);
+                      setSelectedBlockKey(null);
+                    }}
+                    className="p-1 text-gray-400 hover:text-gray-700"
+                    title="Close details"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {!selectedClass.isOnline &&
-                  !selectedClass.isTba &&
-                  !(
-                    selectedClass.locationType === "off-campus" &&
-                    typeof selectedClass.lng !== "number"
-                  ) && (
-                    <button
-                      type="button"
-                      onClick={() => onLocateClass(selectedClass)}
-                      className="px-2.5 py-1 bg-emu-green hover:bg-emu-dark text-white rounded-md font-bold flex items-center gap-1"
-                    >
-                      <MapPin className="w-3 h-3" />
-                      <span>Locate on Map</span>
-                    </button>
-                  )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onRemoveClass(selectedClass.id);
-                    setSelectedClassId(null);
-                  }}
-                  className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-md font-bold flex items-center gap-1"
-                >
-                  <Trash2 className="w-3 h-3" />
-                  <span>Remove</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedClassId(null)}
-                  className="p-1 text-gray-400 hover:text-gray-700"
-                  title="Close details"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {unscheduled.length > 0 && (
             <div className="space-y-1.5 pt-1">

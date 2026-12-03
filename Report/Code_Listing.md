@@ -1145,6 +1145,7 @@ export default function App() {
 
   // Sync GraphicsLayer pins whenever the user switches to/from Attractions or selects an item.
   useEffect(() => {
+    if (!mapReady || !attractionsLayerRef.current || !esriModulesRef.current) return;
     const layer = attractionsLayerRef.current;
     const { Graphic, Point } = esriModulesRef.current;
     layer.removeAll();
@@ -1223,6 +1224,8 @@ export default function App() {
   // Subscribe to the active Firebase user's private profile document (or initialize defaults on first visit).
   useEffect(() => {
     if (!user) return;
+
+    const profileDocRef = doc(
       db,
       "artifacts",
       appId,
@@ -1291,6 +1294,7 @@ export default function App() {
   // seeding initial school records if the collections are empty on first load.
   useEffect(() => {
     if (!user) {
+      setEvents(
         selectedSchoolId === "emu"
           ? EMU_DATA.seedEvents.map((event) => ({ id: event.seedId, ...event }))
           : []

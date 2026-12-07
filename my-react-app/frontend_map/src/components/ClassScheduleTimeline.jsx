@@ -1,7 +1,20 @@
+/**
+ * ClassScheduleTimeline Component
+ * Displays a student's saved courses for a selected term in either a 7-day
+ * hourly grid ("Timeline" mode) or a compact vertical list ("List" mode).
+ *
+ * Key responsibilities:
+ * - Parse structured Banner SSB meeting arrays as well as legacy free-text times.
+ * - Resolve overlapping class blocks into side-by-side columns per day.
+ * - Highlight the current day column and render a live "now" time indicator.
+ * - Open an inline detail drawer showing room floor diagrams (via BuildingFloorWidget),
+ *   map-locate triggers, and removal actions.
+ */
 import React, { useMemo, useState } from "react";
 import { Calendar, Clock, List, MapPin, Trash2, X } from "lucide-react";
 import BuildingFloorWidget from "./BuildingFloorWidget";
 
+/** Ordered Mon–Sun column definitions matching Banner SSB single-letter day codes. */
 export const DAYS = [
   { code: "M", short: "Mon" },
   { code: "T", short: "Tue" },
@@ -12,8 +25,10 @@ export const DAYS = [
   { code: "U", short: "Sun" },
 ];
 
+/** Pixel height of one 60-minute row in the weekly timeline grid. */
 const HOUR_HEIGHT = 44;
 
+/** Rotating color palettes applied to on-campus / off-campus course blocks. */
 const CAMPUS_THEMES = [
   {
     bg: "bg-emerald-50",
@@ -53,6 +68,7 @@ const CAMPUS_THEMES = [
   },
 ];
 
+/** Distinct sky-blue palette for online/virtual class blocks. */
 const ONLINE_THEME = {
   bg: "bg-sky-50",
   border: "border-sky-500",
@@ -60,6 +76,10 @@ const ONLINE_THEME = {
   sub: "text-sky-700",
 };
 
+/**
+ * Converts a 12-hour or 24-hour clock string (e.g., "11:00 AM", "14:30")
+ * into minutes since midnight, or `null` if the string is invalid.
+ */
 export function parseTimeToMinutes(str) {
   if (!str || typeof str !== "string") return null;
   const match = str.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
@@ -79,6 +99,11 @@ export function parseTimeToMinutes(str) {
   return hours * 60 + minutes;
 }
 
+/**
+ * Parses manually entered or legacy free-text schedule strings
+ * (e.g., "MW 10:00 AM - 11:50 AM", "TR 11:00 AM") into `{ days, startMin, endMin }`.
+ * Defaults missing end times to 60 minutes after `startMin`.
+ */
 export function parseLegacyTimeString(timeStr) {
   if (!timeStr || typeof timeStr !== "string") return null;
   const cleaned = timeStr
@@ -117,12 +142,19 @@ export function parseLegacyTimeString(timeStr) {
   return { days, startMin, endMin };
 }
 
+/**
+ * Assigns non-overlapping horizontal column indices (`colIndex`, `colCount`)
+ * to a single day's time blocks using connected-component overlap clustering
+ * and greedy interval packing.
+ */
 export function computeDayLayout(blocks) {
   if (!blocks || blocks.length === 0) return [];
   const sorted = [...blocks].sort(
     (a, b) => a.startMin - b.startMin || b.endMin - a.endMin
   );
 
+  // Group transitively overlapping blocks into independent clusters so non-overlapping
+  // times elsewhere in the day retain full column width.
   const clusters = [];
   let currentCluster = [];
   let clusterEnd = -1;
@@ -164,6 +196,10 @@ export function computeDayLayout(blocks) {
   return positioned;
 }
 
+/**
+ * Expands `savedClasses` into positioned per-day blocks, separates asynchronous/TBA
+ * courses into `unscheduled`, and computes the visible `[startHour, endHour)` range.
+ */
 export function buildTimelineSchedule(savedClasses = []) {
   const blocksByDay = Object.fromEntries(DAYS.map((d) => [d.code, []]));
   const unscheduled = [];
@@ -251,12 +287,14 @@ export function buildTimelineSchedule(savedClasses = []) {
   return { blocksByDay, unscheduled, startHour, endHour };
 }
 
+/** Formats a 24-hour integer (0..24) as a short 12-hour axis label. */
 function formatHourLabel(hour24) {
   if (hour24 === 0 || hour24 === 24) return "12 AM";
   if (hour24 === 12) return "12 PM";
   return hour24 > 12 ? `${hour24 - 12} PM` : `${hour24} AM`;
 }
 
+/** Returns a status pill badge for Online, TBA, or unmapped Off-Campus classes. */
 function getLocationBadge(cls) {
   if (cls.isOnline || cls.locationType === "online") {
     return (
@@ -282,6 +320,17 @@ function getLocationBadge(cls) {
   return null;
 }
 
+/**
+ * Interactive weekly class schedule component with Timeline/List view toggle,
+ * selected-course detail card, BuildingFloorWidget integration, and map locate action.
+ *
+ * @param {object} props
+ * @param {Array} props.savedClasses - Courses saved for the active school and term.
+ * @param {string} props.termLabel - Human-readable semester label (e.g., "Fall 2026").
+ * @param {Function|null} props.parseRoomFloor - School-specific floor parser.
+ * @param {Function} props.onLocateClass - Callback to center/pin the campus map on a class.
+ * @param {Function} props.onRemoveClass - Callback to remove a course by ID.
+ */
 export default function ClassScheduleTimeline({
   savedClasses,
   termLabel,
@@ -323,6 +372,7 @@ export default function ClassScheduleTimeline({
     return arr;
   }, [startHour, endHour]);
 
+  // Compute current day and vertical offset for the red "now" indicator line.
   const now = new Date();
   const jsDayToCode = ["U", "M", "T", "W", "R", "F", "S"];
   const todayCode = jsDayToCode[now.getDay()];
@@ -389,6 +439,7 @@ export default function ClassScheduleTimeline({
         </div>
       ) : viewMode === "timeline" ? (
         <>
+          {/* `isolate` creates a stacking context so the sticky header (z-20) stays above scrolled blocks (z-0 grid). */}
           <div className="isolate overflow-x-auto emu-scrollbar border border-gray-200 rounded-lg bg-white">
             <div className="min-w-[500px] max-h-[440px] overflow-y-auto emu-scrollbar">
               <div

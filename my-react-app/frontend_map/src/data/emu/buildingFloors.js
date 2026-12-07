@@ -1,3 +1,10 @@
+/**
+ * EMU Academic Building Floor Configuration & Room-to-Floor Parser
+ * Maps canonical building names (and common catalog aliases) to their ordered
+ * floor stacks (`LL`, `G`, `1`..`N`) and special named rooms (e.g., `AUD`, `GYMA`).
+ */
+
+/** Canonical floor definitions for all EMU on-campus instructional buildings. */
 export const BUILDING_FLOORS = {
   "Alexander Music Building": {
     floors: ["1", "2"],
@@ -81,6 +88,7 @@ export const BUILDING_FLOORS = {
   },
 };
 
+/** Case-insensitive aliases bridging legacy/catalog names to canonical `BUILDING_FLOORS` keys. */
 const BUILDING_ALIASES = {
   "mark jefferson": "Mark Jefferson Science Complex",
   "bruce t. halle library": "Halle Library",
@@ -92,8 +100,13 @@ const NORMALIZED_BUILDING_LOOKUP = new Map(
   Object.keys(BUILDING_FLOORS).map((name) => [name.toLowerCase(), name])
 );
 
+/** Upper sanity bound for dynamically expanding numeric floors from unusual room numbers. */
 const MAX_DYNAMIC_FLOOR = 15;
 
+/**
+ * Looks up the floor stack and special room dictionary for a building name or alias.
+ * Returns a defensive copy or `null` if the building is unknown.
+ */
 export function getBuildingFloorConfig(buildingName) {
   if (!buildingName || typeof buildingName !== "string") return null;
   const trimmed = buildingName.trim();
@@ -111,6 +124,7 @@ export function getBuildingFloorConfig(buildingName) {
   };
 }
 
+/** Converts a floor key (`LL`, `G`, `"3"`) into a human-readable accessibility label. */
 export function formatFloorLabel(floorKey) {
   if (!floorKey) return null;
   if (floorKey === "LL") return "Lower Level";
@@ -118,6 +132,11 @@ export function formatFloorLabel(floorKey) {
   return `Floor ${floorKey}`;
 }
 
+/**
+ * Resolves which floor of `buildingName` corresponds to `room`.
+ * Handles special named rooms, `LL`/`L`/`B` basement prefixes, wing prefixes (e.g., `B102`),
+ * 2-digit ground/lower-level numbers, and 3-4 digit `floor * 100 + room` conventions.
+ */
 export function parseRoomFloor(buildingName, room) {
   const config = getBuildingFloorConfig(buildingName);
   if (!config) {

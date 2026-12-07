@@ -1,3 +1,7 @@
+/**
+ * Unit test suite for `buildingFloors.js` using Node's built-in `node:test` runner.
+ * Verifies coverage against `scripts/emu-buildings.json` and room-number parsing rules.
+ */
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

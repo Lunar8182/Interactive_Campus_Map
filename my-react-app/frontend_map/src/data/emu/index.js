@@ -1,3 +1,8 @@
+/**
+ * Eastern Michigan University (EMU) domain data aggregator.
+ * Combines campus locations, regional attractions, seed events/requests,
+ * and room-to-floor parsing utilities into the standardized `DATA` contract.
+ */
 import { ATTRACTIONS_BY_REGION, ATTRACTION_REGIONS } from "./attractions";
 import { parseRoomFloor } from "./buildingFloors";
 import {

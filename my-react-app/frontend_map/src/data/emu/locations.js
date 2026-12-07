@@ -1,9 +1,16 @@
+/**
+ * EMU campus coordinates, Swoop Buddy tips, ArcGIS search aliases/fallbacks,
+ * dining halls, academic buildings, essential POIs, and initial starter schedule.
+ */
+
+/** Default location pre-populated in the Create Event modal for EMU. */
 export const DEFAULT_EVENT_LOCATION = {
   name: "EMU Student Center",
   lng: -83.6273,
   lat: 42.2507,
 };
 
+/** Contextual campus tips spoken/displayed by Swoop Buddy on click. */
 export const BUDDY_TIPS = [
   "Swoop here! Click an event, explore campus tabs, or hit \"ATTENDING!!!\" to gain XP!",
   "Check out the Food tab for Dining Dollars & Student Center hours!",
@@ -11,6 +18,7 @@ export const BUDDY_TIPS = [
   "Need to find Pray-Harrold or Sill Hall? Hit Locate on any building card!",
 ];
 
+/** Alternate naming rules bridging UI labels and ArcGIS FeatureLayer attributes. */
 export const LOCATION_ALIASES = [
   {
     needles: ["halle", "library"],
@@ -38,6 +46,7 @@ export const LOCATION_ALIASES = [
   },
 ];
 
+/** Regex prefixes/suffixes stripped during ArcGIS FeatureLayer attribute matching. */
 export const LOCATION_QUERY_REPLACEMENTS = [
   { pattern: /^EMU\s+/i, replacement: "" },
   { pattern: /^Bruce T\.\s+/i, replacement: "" },
@@ -45,6 +54,7 @@ export const LOCATION_QUERY_REPLACEMENTS = [
   { pattern: /\s+Building$/i, replacement: "" },
 ];
 
+/** Canonical fallback WGS84 coordinates used when ArcGIS layer feature lookup misses. */
 export const VERIFIED_COORDINATES = {
   "rynearson stadium": { lng: -83.6473, lat: 42.2558 },
   "george gervin gameabove center": { lng: -83.6458, lat: 42.2536 },
@@ -77,6 +87,7 @@ export const VERIFIED_COORDINATES = {
   "parking structure": { lng: -83.6286, lat: 42.2498 },
 };
 
+/** On-campus EMU dining venues displayed in the Food tab. */
 export const FOOD_LOCATIONS = [
   {
     id: "food-1",
@@ -128,6 +139,7 @@ export const FOOD_LOCATIONS = [
   },
 ];
 
+/** Featured EMU academic buildings listed under the Classes tab and manual class picker. */
 export const ACADEMIC_BUILDINGS = [
   {
     id: "class-1",
@@ -183,6 +195,7 @@ export const ACADEMIC_BUILDINGS = [
   },
 ];
 
+/** Campus support, safety, transit, fitness, and library POIs shown in the POIs tab. */
 export const POINTS_OF_INTEREST = [
   {
     id: "poi-1",
@@ -236,6 +249,7 @@ export const POINTS_OF_INTEREST = [
   },
 ];
 
+/** Starter Fall 2026 schedule pre-loaded for brand-new guest/student profiles. */
 export const INITIAL_FALL_CLASSES = [
   {
     id: "c-init-1",

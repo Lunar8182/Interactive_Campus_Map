@@ -1,3 +1,6 @@
+// Cloud Firestore security rules for the Interactive Campus Map (`emumap-c36a9`).
+// Requires an authenticated Firebase session (`signInAnonymously` for guests or
+// email/password for signed-in students) before any document read or write.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

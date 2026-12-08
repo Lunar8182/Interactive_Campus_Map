@@ -1,0 +1,152 @@
+import { WCC_SCHOOL } from "./school";
+
+export const DATA = {
+  academicBuildings: [],
+  attractions: {
+    byRegion: {
+      "Nearby Ann Arbor": [
+        {
+          id: "wcc-attraction-matthaei",
+          name: "Matthaei Botanical Gardens",
+          region: "Nearby Ann Arbor",
+          category: "Botanical Garden",
+          established: "Conservatory & Nature Trails",
+          address: "1800 N. Dixboro Rd., Ann Arbor, MI 48105",
+          desc: "A botanical conservatory and outdoor gardens with nature trails. Check the gardens' website for current hours and visitor information.",
+          lng: -83.6626843,
+          lat: 42.298369,
+          sourceUrl: "https://mbgna.umich.edu/",
+        },
+        {
+          id: "wcc-attraction-gallup",
+          name: "Gallup Park",
+          region: "Nearby Ann Arbor",
+          category: "Riverfront Park",
+          established: "69-acre Huron River park",
+          address: "3000 Fuller Rd., Ann Arbor, MI 48105",
+          desc: "A popular Huron River park with walking and biking trails, pedestrian bridges, picnic areas, and canoe and kayak rentals. Check city updates for current trail access.",
+          lng: -83.700089,
+          lat: 42.27692,
+          sourceUrl:
+            "https://www.a2gov.org/parks-and-recreation/parks-and-places/gallup-park/",
+        },
+      ],
+    },
+    regions: [
+      {
+        id: "Nearby Ann Arbor",
+        label: "Nearby Ann Arbor",
+        heading: "NEARBY ANN ARBOR ATTRACTIONS",
+        mapCenter: [-83.682, 42.281],
+        mapZoom: 13,
+        skipCampusFeatureLookup: true,
+      },
+    ],
+  },
+  buddyTips: [
+    "WCC's main campus is at 4800 E. Huron River Drive in Ann Arbor.",
+  ],
+  defaultEventLocation: {
+    name: "Washtenaw Community College",
+    lng: WCC_SCHOOL.campuses[0].center[0],
+    lat: WCC_SCHOOL.campuses[0].center[1],
+  },
+  eventImageFix: null,
+  foodLocations: [
+    {
+      id: "wcc-food-java-spot",
+      name: "Java Spot Coffee Shop",
+      address: "Student Center, 4800 E. Huron River Dr, Ann Arbor, MI 48105",
+      hours: "Check WCC Food Services for current hours",
+      payment: "Check with the venue for current payment options",
+      highlights:
+        "Campus coffee shop in the Student Center. Check WCC Food Services for current service information.",
+      tag: "Coffee Shop",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl:
+        "https://www.wccnet.edu/engage/know-campus/food-services/java-spot.php",
+    },
+    {
+      id: "wcc-food-sc-spot-grill",
+      name: "SC Spot Grill",
+      address: "Student Center, 4800 E. Huron River Dr, Ann Arbor, MI 48105",
+      hours: "Check WCC Food Services for current hours",
+      payment: "Check with the venue for current payment options",
+      highlights:
+        "Campus grill in the Student Center. Check WCC Food Services for current service information.",
+      tag: "Grill",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl:
+        "https://www.wccnet.edu/engage/know-campus/food-services/index.php",
+    },
+    {
+      id: "wcc-food-spot-market",
+      name: "The Spot Market",
+      address: "Student Center, 4800 E. Huron River Dr, Ann Arbor, MI 48105",
+      hours: "Check WCC Food Services for current hours",
+      payment: "WCC student or employee ID required",
+      highlights:
+        "Convenience market on campus. Check WCC Food Services for current access and service information.",
+      tag: "Market",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl:
+        "https://www.wccnet.edu/engage/know-campus/food-services/index.php",
+    },
+  ],
+  initialFallClasses: [],
+  locationAliases: [],
+  locationQueryReplacements: [],
+  pointsOfInterest: [
+    {
+      id: "wcc-poi-library",
+      name: "WCC Library (Gunder Myran Building)",
+      type: "Library & Study",
+      hours: "Check WCC Library for current hours",
+      contact: "734-973-3741",
+      desc: "The WCC Library is on the first floor of the Gunder Myran Building.",
+      lng: -83.6654404,
+      lat: 42.2635016,
+      sourceUrl: "https://www.wccnet.edu/library/",
+    },
+    {
+      id: "wcc-poi-public-safety",
+      name: "Public Safety",
+      type: "Campus Safety",
+      hours: "Staffed 24/7",
+      contact: "734-973-3411",
+      desc: "WCC Public Safety is located in the Student Center and is staffed around the clock.",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl: "https://www.wccnet.edu/public-safety/index.php",
+    },
+    {
+      id: "wcc-poi-health-fitness",
+      name: "Health & Fitness Center",
+      type: "Recreation & Fitness",
+      hours: "Check WCC for current hours",
+      contact: "WCC Health & Fitness Center",
+      desc: "Campus fitness facility. Check WCC's room locator for building details and current access information.",
+      lng: -83.6629593,
+      lat: 42.2662893,
+      sourceUrl: "https://www.wccnet.edu/visit/room-locator/hfc.php",
+    },
+    {
+      id: "wcc-poi-morris-lawrence",
+      name: "Morris J. Lawrence Building",
+      type: "Campus Building",
+      hours: "Building access varies",
+      contact: "WCC room locator",
+      desc: "Use WCC's room locator for building and room information.",
+      lng: -83.662237,
+      lat: 42.262379,
+      sourceUrl: "https://www.wccnet.edu/visit/room-locator/ml.php",
+    },
+  ],
+  parseRoomFloor: null,
+  seedEvents: [],
+  seedRequests: [],
+  verifiedCoordinates: {},
+};

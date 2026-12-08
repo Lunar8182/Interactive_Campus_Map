@@ -1,8 +1,14 @@
 {
   "scripts": {
-    "sync:classes": "node scripts/fetch-emu-classes.mjs"
+    "sync:classes": "node scripts/fetch-emu-classes.mjs",
+    "setup:wcc-scraper": "playwright install chromium",
+    "sync:wcc-classes": "node scripts/fetch-wcc-classes.mjs",
+    "test:wcc-classes": "node --test scripts/fetch-wcc-classes.test.mjs"
   },
   "dependencies": {
     "firebase": "^13.3.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }

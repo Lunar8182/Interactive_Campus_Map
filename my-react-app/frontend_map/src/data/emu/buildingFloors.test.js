@@ -1,3 +1,7 @@
+/**
+ * Unit test suite for `buildingFloors.js` using Node's built-in `node:test` runner.
+ * Verifies coverage against `scripts/emu-buildings.json` and room-number parsing rules.
+ */
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,7 +16,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..", "..");
 
 test("all campus buildings in emu-buildings.json have floor configs", () => {
   const raw = fs.readFileSync(

@@ -1,3 +1,7 @@
+/**
+ * Global reset and full-viewport sizing rules.
+ * Ensures the split-pane flex layout in App.jsx fills 100% of the viewport height.
+ */
 * {
   box-sizing: border-box;
   margin: 0;

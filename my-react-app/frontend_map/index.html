@@ -1,12 +1,19 @@
 <!doctype html>
+<!--
+  Application HTML Shell (index.html)
+  Loads the Tailwind CSS Play CDN with custom EMU brand color tokens
+  (`emu-green`, `emu-dark`, `emu-light`) and mounts the React SPA at `#root`.
+-->
 <html lang="en">
 
   <head>
     <meta charset="UTF-8" />
+    <!-- Campus portal favicon -->
     <link rel="icon" type="image/png" href="/images.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EMU Campus Map</title>
+    <title>Interactive Campus Map</title>
 
+    <!-- Tailwind CDN runtime + custom EMU color palette extension -->
     <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
@@ -25,6 +32,7 @@
 </script>
   </head>
   <body>
+    <!-- React root container mounted by src/main.jsx -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

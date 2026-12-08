@@ -1,3 +1,9 @@
+/**
+ * Application-level theme tokens, custom scrollbars, ArcGIS map container sizing,
+ * and keyframe animations (Swoop Buddy float, Destroy meteorite shower, and map beacon).
+ */
+
+/* EMU brand CSS custom properties (mirrored in index.html Tailwind config) */
 :root {
   --emu-green: #006633;
   --emu-dark: #004d26;
@@ -5,6 +11,7 @@
   --emu-yellow: #facc15;
 }
 
+/* Fallback utility classes for brand colors outside Tailwind CDN purge */
 .bg-emu-green { background-color: var(--emu-green); }
 .bg-emu-dark { background-color: var(--emu-dark); }
 .bg-emu-light { background-color: var(--emu-light); }
@@ -14,18 +21,20 @@
 .hover\:bg-emu-dark:hover { background-color: var(--emu-dark); }
 .focus\:ring-emu-green:focus { --tw-ring-color: var(--emu-green); }
 
+/* ArcGIS MapView container; min-height ensures visibility on stacked mobile layouts */
 #emuMapView {
   height: 100%;
   width: 100%;
   min-height: 360px;
 }
 
+/* Event card category badge offset */
 .badge-pop {
   top: 10px;
   right: 10px;
 }
 
-/* Custom EMU Scrollbar */
+/* Custom EMU Scrollbar for left-pane lists and weekly timeline */
 .emu-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -41,7 +50,7 @@
   background: var(--emu-green);
 }
 
-/* Meteorite Destruction Feature */
+/* Meteorite Destruction Feature (header "Destroy" Easter egg) */
 @keyframes meteorFall {
   0% {
     transform: translate(0, -40px) rotate(25deg) scale(0.8);
@@ -68,6 +77,7 @@
   animation: meteorFall 1.15s linear forwards;
 }
 
+/* Glowing meteorite tail */
 .emu-meteorite::after {
   content: '';
   position: absolute;
@@ -93,6 +103,7 @@
   filter: contrast(1.1) sepia(0.18);
 }
 
+/* Subtle idle hover bob for Swoop Buddy avatar */
 @keyframes buddyFloat {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-4px); }
@@ -102,7 +113,7 @@
   animation: buddyFloat 3s ease-in-out infinite;
 }
 
-/* Blinking Map Beacon for Located Attractions */
+/* Blinking Map Beacon for Located Attractions (synced to screen coordinates in App.jsx) */
 @keyframes mapBeaconPulse {
   0% {
     transform: translate(-50%, -50%) scale(0.45);
@@ -127,6 +138,7 @@
   }
 }
 
+/* Overlay anchor positioned via inline screen-space (x, y) coordinates from MapView.toScreen */
 .map-beacon-wrapper {
   position: absolute;
   pointer-events: none;

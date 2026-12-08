@@ -1,3 +1,8 @@
+/**
+ * Application entry point.
+ * Imports base global styles and mounts the root `<App />` component
+ * inside React `StrictMode` on the `#root` DOM element.
+ */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

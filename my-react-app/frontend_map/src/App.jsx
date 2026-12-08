@@ -50,6 +50,7 @@ import {
   Navigation,
 } from "lucide-react";
 import ClassScheduleTimeline from "./components/ClassScheduleTimeline";
+import ClassRoutes from "./components/ClassRoutes";
 import { ATTRACTION_REGIONS, ATTRACTIONS_BY_REGION } from "./data/attractions";
 import "./App.css";
 
@@ -478,6 +479,7 @@ export default function App() {
 
   const [catalogIndex, setCatalogIndex] = useState(null);
   const [selectedCatalogTerm, setSelectedCatalogTerm] = useState("202710");
+  const [showClassRoutes, setShowClassRoutes] = useState(false);
   const [catalogByTerm, setCatalogByTerm] = useState({});
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
@@ -2040,9 +2042,12 @@ export default function App() {
 
               <div className="bg-white rounded-xl p-4 shadow-sm border border-green-200">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="text-sm font-extrabold text-emu-dark">
-                    My EMU Class Schedule (+15 XP per class)
-                  </h3>
+                  <div className="flex w-full items-center justify-between gap-2 flex-wrap">
+                    <h3 className="text-sm font-extrabold text-emu-dark">My EMU Class Schedule (+15 XP per class)</h3>
+                    <button type="button" aria-pressed={showClassRoutes} onClick={() => setShowClassRoutes(v => !v)} className="ml-auto px-3 py-2 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center gap-1">
+                      <Navigation className="w-4 h-4" /> {showClassRoutes ? "Class Schedule" : "Class Routes"}
+                    </button>
+                  </div>
                   <div className="flex items-center gap-3">
                     <div
                       className="inline-flex bg-gray-100 p-0.5 rounded-lg border border-gray-200"
@@ -2082,6 +2087,7 @@ export default function App() {
                   </div>
                 </div>
 
+                {showClassRoutes ? <ClassRoutes key={selectedCatalogTerm} savedClasses={activeTermClasses} termLabel={activeTermMeta.termDesc} onBack={() => setShowClassRoutes(false)} /> : <>
                 <div className="mb-3">
                   <input
                     type="text"
@@ -2266,6 +2272,7 @@ export default function App() {
                   }
                   onRemoveClass={handleRemoveClass}
                 />
+                </>}
               </div>
 
               <div className="space-y-3">

@@ -44,9 +44,11 @@ At the top-left of the green header bar, two dropdown menus control which univer
 1. **Select School** (first dropdown):
    - **Eastern Michigan University** (`EMU Info Map`)
    - **University of Michigan** (`U-M Info Map`)
+   - **Washtenaw Community College** (`WCC Info Map`)
 2. **Select Campus** (second dropdown):
    - For **EMU**: **Main Campus** or **West Campus**.
    - For **U-M**: **Ann Arbor**, **Dearborn**, or **Flint**.
+   - For **WCC**: **Main Campus**.
 
 Switching either dropdown automatically flies the map to that campus, updates the building/dining/POI lists, and switches the live events, requests, and chat rooms for that university.
 
@@ -68,19 +70,20 @@ The right half of the screen (or bottom half on smaller/mobile screens) displays
 Click **Classes** in the top navigation bar to manage your semester schedule and find academic buildings.
 
 ### A. Switching Semesters
-At the top of the **My Class Schedule** box, use the semester switcher tabs—such as **Fall 2026** and **Winter 2027**—to view and edit each semester independently. The number in parentheses shows how many classes you currently have saved for that term. *(Note: Full catalog search is currently configured for EMU; selecting U-M displays a notice until a U-M course feed is connected.)*
+At the top of the **My Class Schedule** box, use the semester switcher tabs—such as **Fall 2026** and **Winter 2027** for EMU, or **Winter 2027** for WCC—to view and edit each semester independently. The number in parentheses shows how many classes you currently have saved for that term. *(Note: Full catalog search is currently configured for EMU and WCC; selecting U-M displays a notice until a U-M course feed is connected.)*
 
-### B. Searching & Adding Official EMU Classes (+15 XP each)
-1. Type at least **2 characters** into the search box—for example, a course code (`COSC 411`), a 5-digit **CRN**, a course title (`Algorithms`), or a building name (`Pray-Harrold`).
-2. Up to 20 matching sections appear in a scrollable list with their CRN, meeting days/times, and building/room (or **Online** / **TBA** / **Off-Campus** tag).
-3. Click **Add** on your section. It is immediately placed onto your weekly schedule and awards **+15 XP**.
+### B. Searching & Adding Official Classes (+15 XP each)
+1. Type at least **2 characters** into the search box—for example, a course code (`COSC 411` at EMU or `ACC 111` at WCC), a 5-digit **CRN**, a course title (`Algorithms`), or a building/location name (`Pray-Harrold`).
+2. Up to 20 matching sections appear in a scrollable list with their CRN, meeting days/times, enrollment status badge if not open (such as **Waitlist**, **Closed**, or **Permission**), and building/room (or **Online** / **TBA** / **Off-Campus** tag).
+3. For WCC, official external links (**Current class schedule** and **Annual course catalog**) also appear above your schedule for quick reference.
+4. Click **Add** on your section. It is immediately placed onto your weekly schedule and awards **+15 XP**.
 
 ### C. Adding a Class Manually (+15 XP each)
 If you want to enter a class or custom meeting time manually:
 1. Click **Or add manually** next to the semester switcher.
 2. Fill in:
    - **Course** (e.g., `COSC 481`)
-   - **Building** (choose an academic building, **Online (No Physical Building)**, or **TBA (Location Pending)**)
+   - **Building** (choose an academic building for EMU, **Online (No Physical Building)**, or **TBA (Location Pending)**; WCC currently lists `Online` and `TBA` until building models are added)
    - **Room (optional)** (e.g., `503` — automatically disabled if you pick `Online` or `TBA`)
    - **Days/Time** (e.g., `TR 11:00 AM` or `MW 10:00 AM - 11:50 AM`)
 3. Click **Add** (+15 XP).
@@ -142,16 +145,16 @@ Click the yellow **REQUESTS (`N`)** button in the top navigation bar to view eve
 ## Step 6: Finding Dining, Attractions & Campus Services (`Food`, `Attractions`, `POIs`)
 
 ### A. Campus Food & Dining (`Food` Tab)
-Click **Food** to view dining halls, food courts, and campus markets for your selected campus. Each card lists the street address, dining category tag, food highlights, operating hours, and accepted payment types (Meal Swipes, Dining Dollars, Flex, Card). Click **Locate** to jump to that dining spot on the map.
+Click **Food** to view dining halls, food courts, and campus markets for your selected campus. Each card lists the street address, dining category tag, food highlights, operating hours, accepted payment types (Meal Swipes, Dining Dollars, Flex, Card), and an **Official details** link when available (such as for WCC venues). Click **Locate** to jump to that dining spot on the map.
 
 ### B. Attractions & Regional Landmarks (`Attractions` Tab)
 Click **Attractions** to discover campus and local landmarks:
-1. Use the region tabs in the upper-right of the Attractions panel (for EMU: **Campus** or **Ypsi**; for U-M: **Ann Arbor**) to switch areas and pan the map automatically.
-2. Notice the interactive circle pins plotted on the map for each attraction in the active region.
+1. Use the region tabs in the upper-right of the Attractions panel (for EMU: **Campus** or **Ypsi**; for U-M: **Ann Arbor**; for WCC: **Nearby Ann Arbor**) to switch areas and pan the map automatically.
+2. Notice the interactive circle pins plotted on the map for each attraction in the active region, along with **Official sources** links above the list when provided.
 3. Click any **Attraction Card** (or its **Locate on Map** button) or click a **circle pin directly on the map** to highlight the card, open a detailed popup, and trigger the **3-second blinking beacon**.
 
 ### C. Points of Interest & Services (`POIs` Tab)
-Click **POIs** to find essential campus resources—such as recreation centers (`Rec/IM`), health & counseling (`CAPS`), `Public Safety`, parking structures, and libraries (`Halle Library`, `Shapiro`, `Hatcher`, etc.). Each card shows hours, phone/contact info, a description, and a **Locate** button.
+Click **POIs** to find essential campus resources—such as recreation centers (`Rec/IM`), health & counseling (`CAPS`), `Public Safety`, parking structures, and libraries (`Halle Library`, `Shapiro`, `Hatcher`, `WCC Library`, etc.). Each card shows hours, phone/contact info, a description, an **Official details** link when available, and a **Locate** button.
 
 ---
 

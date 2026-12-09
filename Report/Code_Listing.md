@@ -34,10 +34,16 @@
 30. `my-react-app/frontend_map/src/data/umich/school.js`
 31. `my-react-app/frontend_map/src/data/umich/locations.js`
 32. `my-react-app/frontend_map/src/data/umich/attractions.js`
-33. `scripts/fetch-emu-classes.mjs`
-34. `scripts/emu-buildings.json`
-35. `my-react-app/frontend_map/public/data/catalog-index.json`
-36. Generated Course Catalog JSON Datasets (`classes-202710.json`, `classes-202720.json`) — Schema & Sample Entries
+33. `my-react-app/frontend_map/src/data/wcc/index.js`
+34. `my-react-app/frontend_map/src/data/wcc/school.js`
+35. `scripts/fetch-emu-classes.mjs`
+36. `scripts/emu-buildings.json`
+37. `scripts/fetch-wcc-classes.mjs`
+38. `scripts/fetch-wcc-classes.test.mjs`
+39. `my-react-app/frontend_map/public/data/catalog-index.json`
+40. `my-react-app/frontend_map/public/data/wcc/catalog-index.json`
+41. Generated EMU Course Catalog JSON Datasets (`classes-202710.json`, `classes-202720.json`) — Schema & Sample Entries
+42. Generated WCC Course Catalog JSON Dataset (`public/data/wcc/classes-202701.json`) — Schema & Sample Entries
 
 ---
 
@@ -156,19 +162,24 @@ service cloud.firestore {
 
 ---
 
-## `package.json` (8 lines)
+## `package.json` (14 lines)
 
 ````json
 {
   "scripts": {
-    "sync:classes": "node scripts/fetch-emu-classes.mjs"
+    "sync:classes": "node scripts/fetch-emu-classes.mjs",
+    "setup:wcc-scraper": "playwright install chromium",
+    "sync:wcc-classes": "node scripts/fetch-wcc-classes.mjs",
+    "test:wcc-classes": "node --test scripts/fetch-wcc-classes.test.mjs"
   },
   "dependencies": {
     "firebase": "^13.3.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }
 ````
-
 ---
 
 ## `.github/workflows/firebase-hosting-merge.yml` (19 lines)
@@ -4045,7 +4056,7 @@ export default function App() {
 ````
 ---
 
-## `my-react-app/frontend_map/src/components/ClassScheduleTimeline.jsx` (757 lines)
+## `my-react-app/frontend_map/src/components/ClassScheduleTimeline.jsx` (758 lines)
 
 ````jsx
 /**
@@ -4387,6 +4398,7 @@ export default function ClassScheduleTimeline({
   parseRoomFloor,
   onLocateClass,
   onRemoveClass,
+  emptyStateMessage = "Search above to add classes.",
 }) {
   const [viewMode, setViewMode] = useState("timeline");
   const [selectedClassId, setSelectedClassId] = useState(null);
@@ -4484,7 +4496,7 @@ export default function ClassScheduleTimeline({
 
       {savedClasses.length === 0 ? (
         <div className="border border-dashed border-gray-300 rounded-lg bg-gray-50/70 p-6 text-center text-xs text-gray-500">
-          No classes saved for <span className="font-bold text-emu-dark">{termLabel || "this semester"}</span> yet. Search above to add classes.
+          No classes saved for <span className="font-bold text-emu-dark">{termLabel || "this semester"}</span> yet. {emptyStateMessage}
         </div>
       ) : viewMode === "timeline" ? (
         <>
@@ -4806,7 +4818,6 @@ export default function ClassScheduleTimeline({
   );
 }
 ````
-
 ---
 
 ## `my-react-app/frontend_map/src/components/BuildingFloorWidget.jsx` (86 lines)
@@ -5028,7 +5039,7 @@ export function loadMaps() {
 
 ---
 
-## `my-react-app/frontend_map/src/data/index.js` (16 lines)
+## `my-react-app/frontend_map/src/data/index.js` (18 lines)
 
 ````javascript
 /**
@@ -5038,6 +5049,7 @@ export function loadMaps() {
  */
 import { DATA as EMU_DATA } from "./emu";
 import { DATA as UMICH_DATA } from "./umich";
+import { DATA as WCC_DATA } from "./wcc";
 import { SCHOOLS } from "./schools";
 
 export { SCHOOLS };
@@ -5046,12 +5058,12 @@ export { SCHOOLS };
 export const SCHOOL_DATA = {
   emu: EMU_DATA,
   umich: UMICH_DATA,
+  wcc: WCC_DATA,
 };
 ````
-
 ---
 
-## `my-react-app/frontend_map/src/data/schools.js` (8 lines)
+## `my-react-app/frontend_map/src/data/schools.js` (9 lines)
 
 ````javascript
 /**
@@ -5060,10 +5072,10 @@ export const SCHOOL_DATA = {
  */
 import { EMU_SCHOOL } from "./emu/school";
 import { UMICH_SCHOOL } from "./umich/school";
+import { WCC_SCHOOL } from "./wcc/school";
 
-export const SCHOOLS = [EMU_SCHOOL, UMICH_SCHOOL];
+export const SCHOOLS = [EMU_SCHOOL, UMICH_SCHOOL, WCC_SCHOOL];
 ````
-
 ---
 
 ## `my-react-app/frontend_map/src/data/emu/index.js` (39 lines)
@@ -6710,6 +6722,212 @@ export const ATTRACTIONS_BY_REGION = {
 
 ---
 
+## `my-react-app/frontend_map/src/data/wcc/index.js` (152 lines)
+
+````javascript
+import { WCC_SCHOOL } from "./school";
+
+export const DATA = {
+  academicBuildings: [],
+  attractions: {
+    byRegion: {
+      "Nearby Ann Arbor": [
+        {
+          id: "wcc-attraction-matthaei",
+          name: "Matthaei Botanical Gardens",
+          region: "Nearby Ann Arbor",
+          category: "Botanical Garden",
+          established: "Conservatory & Nature Trails",
+          address: "1800 N. Dixboro Rd., Ann Arbor, MI 48105",
+          desc: "A botanical conservatory and outdoor gardens with nature trails. Check the gardens' website for current hours and visitor information.",
+          lng: -83.6626843,
+          lat: 42.298369,
+          sourceUrl: "https://mbgna.umich.edu/",
+        },
+        {
+          id: "wcc-attraction-gallup",
+          name: "Gallup Park",
+          region: "Nearby Ann Arbor",
+          category: "Riverfront Park",
+          established: "69-acre Huron River park",
+          address: "3000 Fuller Rd., Ann Arbor, MI 48105",
+          desc: "A popular Huron River park with walking and biking trails, pedestrian bridges, picnic areas, and canoe and kayak rentals. Check city updates for current trail access.",
+          lng: -83.700089,
+          lat: 42.27692,
+          sourceUrl:
+            "https://www.a2gov.org/parks-and-recreation/parks-and-places/gallup-park/",
+        },
+      ],
+    },
+    regions: [
+      {
+        id: "Nearby Ann Arbor",
+        label: "Nearby Ann Arbor",
+        heading: "NEARBY ANN ARBOR ATTRACTIONS",
+        mapCenter: [-83.682, 42.281],
+        mapZoom: 13,
+        skipCampusFeatureLookup: true,
+      },
+    ],
+  },
+  buddyTips: [
+    "WCC's main campus is at 4800 E. Huron River Drive in Ann Arbor.",
+  ],
+  defaultEventLocation: {
+    name: "Washtenaw Community College",
+    lng: WCC_SCHOOL.campuses[0].center[0],
+    lat: WCC_SCHOOL.campuses[0].center[1],
+  },
+  eventImageFix: null,
+  foodLocations: [
+    {
+      id: "wcc-food-java-spot",
+      name: "Java Spot Coffee Shop",
+      address: "Student Center, 4800 E. Huron River Dr, Ann Arbor, MI 48105",
+      hours: "Check WCC Food Services for current hours",
+      payment: "Check with the venue for current payment options",
+      highlights:
+        "Campus coffee shop in the Student Center. Check WCC Food Services for current service information.",
+      tag: "Coffee Shop",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl:
+        "https://www.wccnet.edu/engage/know-campus/food-services/java-spot.php",
+    },
+    {
+      id: "wcc-food-sc-spot-grill",
+      name: "SC Spot Grill",
+      address: "Student Center, 4800 E. Huron River Dr, Ann Arbor, MI 48105",
+      hours: "Check WCC Food Services for current hours",
+      payment: "Check with the venue for current payment options",
+      highlights:
+        "Campus grill in the Student Center. Check WCC Food Services for current service information.",
+      tag: "Grill",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl:
+        "https://www.wccnet.edu/engage/know-campus/food-services/index.php",
+    },
+    {
+      id: "wcc-food-spot-market",
+      name: "The Spot Market",
+      address: "Student Center, 4800 E. Huron River Dr, Ann Arbor, MI 48105",
+      hours: "Check WCC Food Services for current hours",
+      payment: "WCC student or employee ID required",
+      highlights:
+        "Convenience market on campus. Check WCC Food Services for current access and service information.",
+      tag: "Market",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl:
+        "https://www.wccnet.edu/engage/know-campus/food-services/index.php",
+    },
+  ],
+  initialFallClasses: [],
+  locationAliases: [],
+  locationQueryReplacements: [],
+  pointsOfInterest: [
+    {
+      id: "wcc-poi-library",
+      name: "WCC Library (Gunder Myran Building)",
+      type: "Library & Study",
+      hours: "Check WCC Library for current hours",
+      contact: "734-973-3741",
+      desc: "The WCC Library is on the first floor of the Gunder Myran Building.",
+      lng: -83.6654404,
+      lat: 42.2635016,
+      sourceUrl: "https://www.wccnet.edu/library/",
+    },
+    {
+      id: "wcc-poi-public-safety",
+      name: "Public Safety",
+      type: "Campus Safety",
+      hours: "Staffed 24/7",
+      contact: "734-973-3411",
+      desc: "WCC Public Safety is located in the Student Center and is staffed around the clock.",
+      lng: -83.6651406,
+      lat: 42.263562,
+      sourceUrl: "https://www.wccnet.edu/public-safety/index.php",
+    },
+    {
+      id: "wcc-poi-health-fitness",
+      name: "Health & Fitness Center",
+      type: "Recreation & Fitness",
+      hours: "Check WCC for current hours",
+      contact: "WCC Health & Fitness Center",
+      desc: "Campus fitness facility. Check WCC's room locator for building details and current access information.",
+      lng: -83.6629593,
+      lat: 42.2662893,
+      sourceUrl: "https://www.wccnet.edu/visit/room-locator/hfc.php",
+    },
+    {
+      id: "wcc-poi-morris-lawrence",
+      name: "Morris J. Lawrence Building",
+      type: "Campus Building",
+      hours: "Building access varies",
+      contact: "WCC room locator",
+      desc: "Use WCC's room locator for building and room information.",
+      lng: -83.662237,
+      lat: 42.262379,
+      sourceUrl: "https://www.wccnet.edu/visit/room-locator/ml.php",
+    },
+  ],
+  parseRoomFloor: null,
+  seedEvents: [],
+  seedRequests: [],
+  verifiedCoordinates: {},
+};
+````
+
+---
+
+## `my-react-app/frontend_map/src/data/wcc/school.js` (41 lines)
+
+````javascript
+export const WCC_SCHOOL = {
+  id: "wcc",
+  name: "Washtenaw Community College",
+  shortName: "WCC",
+  defaultCampusId: "main",
+  publicDataCollections: {
+    events: "events_wcc",
+    eventRequests: "event_requests_wcc",
+    chats: "campus_chats_wcc",
+  },
+  catalog: {
+    indexUrl: "/data/wcc/catalog-index.json",
+    manualEntry: true,
+    resources: [
+      {
+        label: "Current class schedule",
+        description:
+          "Search WCC's public schedule for current course sections and meeting details.",
+        url: "https://connect.wccnet.edu/academics/schedule/",
+      },
+      {
+        label: "Annual course catalog",
+        description:
+          "Browse WCC's catalog for course descriptions and academic programs.",
+        url: "https://catalog.wccnet.edu/current/",
+      },
+    ],
+  },
+  map: {
+    type: "layers",
+    featureLayers: [],
+  },
+  campuses: [
+    {
+      id: "main",
+      name: "Main Campus",
+      center: [-83.6654404, 42.2635016],
+      zoom: 15.5,
+    },
+  ],
+};
+````
+
+---
 ## `scripts/fetch-emu-classes.mjs` (512 lines)
 
 ````javascript
@@ -7272,6 +7490,700 @@ main().catch((err) => {
 
 ---
 
+## `scripts/fetch-wcc-classes.mjs` (604 lines)
+
+````javascript
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, "..");
+const SCHEDULE_URL =
+  "https://experience.elluciancloud.com/wcc/page/001G000000iHn4kIAC/wcc/solution-section-catalog/browse-sections";
+
+function parseArgs(argv) {
+  const args = {
+    term: "202701",
+    out: path.join(
+      REPO_ROOT,
+      "my-react-app",
+      "frontend_map",
+      "public",
+      "data",
+      "wcc"
+    ),
+    delay: 250,
+    step: 300,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--term" && argv[i + 1]) {
+      args.term = argv[++i].trim();
+    } else if (arg === "--out" && argv[i + 1]) {
+      args.out = path.resolve(argv[++i]);
+    } else if (arg === "--delay" && argv[i + 1]) {
+      args.delay = Number(argv[++i]);
+    } else if (arg === "--step" && argv[i + 1]) {
+      args.step = Number(argv[++i]);
+    } else if (arg === "--help") {
+      console.log(
+        "Usage: node scripts/fetch-wcc-classes.mjs [--term 202701] [--out path] [--delay 250] [--step 300]"
+      );
+      process.exit(0);
+    } else {
+      throw new Error(`Unknown or incomplete argument: ${arg}`);
+    }
+  }
+
+  if (!/^\d{6}$/.test(args.term)) {
+    throw new Error(`Invalid WCC term code: ${args.term}`);
+  }
+  if (!Number.isFinite(args.delay) || args.delay < 100) {
+    throw new Error("--delay must be a number of at least 100 milliseconds.");
+  }
+  if (!Number.isFinite(args.step) || args.step < 100) {
+    throw new Error("--step must be a number of at least 100 pixels.");
+  }
+
+  return args;
+}
+
+function splitListItems(value) {
+  return String(value || "")
+    .split(/\n+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export function normalizeDays(value) {
+  const dayCodes = new Map([
+    ["MON", "M"],
+    ["MONDAY", "M"],
+    ["TUE", "T"],
+    ["TUES", "T"],
+    ["TUESDAY", "T"],
+    ["WED", "W"],
+    ["WEDNESDAY", "W"],
+    ["THU", "R"],
+    ["THUR", "R"],
+    ["THURS", "R"],
+    ["THURSDAY", "R"],
+    ["FRI", "F"],
+    ["FRIDAY", "F"],
+    ["SAT", "S"],
+    ["SATURDAY", "S"],
+    ["SUN", "U"],
+    ["SUNDAY", "U"],
+  ]);
+
+  return String(value || "")
+    .split(/[,;/\s]+/)
+    .map((day) => dayCodes.get(day.trim().toUpperCase()))
+    .filter(Boolean)
+    .join("");
+}
+
+function normalizeTime(value) {
+  const match = String(value || "")
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return null;
+  return `${Number(match[1])}:${match[2]} ${match[3].toUpperCase()}`;
+}
+
+export function parseTimeRange(value) {
+  const match = String(value || "")
+    .trim()
+    .match(
+      /^(\d{1,2}:\d{2}\s*[AP]M)\s*[-–]\s*(\d{1,2}:\d{2}\s*[AP]M)$/i
+    );
+  if (!match) return { startTime: null, endTime: null };
+  return {
+    startTime: normalizeTime(match[1]),
+    endTime: normalizeTime(match[2]),
+  };
+}
+
+function mergeConcurrentMeetings(meetings) {
+  const grouped = new Map();
+
+  for (const meeting of meetings) {
+    const key = `${meeting.days}|${meeting.startTime || ""}|${meeting.endTime || ""}`;
+    const existing = grouped.get(key);
+    if (!existing) {
+      grouped.set(key, { ...meeting });
+      continue;
+    }
+
+    const labels = new Set(
+      `${existing.canonicalBuilding} ${existing.room || ""}`
+        .split(" / ")
+        .concat(
+          `${meeting.canonicalBuilding} ${meeting.room || ""}`.trim().split(" / ")
+        )
+        .map((label) => label.trim())
+        .filter(Boolean)
+    );
+    const sameBuilding = existing.buildingCode === meeting.buildingCode;
+    const rooms = new Set(
+      [existing.room, meeting.room].filter(Boolean).flatMap((room) => room.split(" / "))
+    );
+
+    existing.canonicalBuilding = sameBuilding
+      ? existing.canonicalBuilding
+      : [...labels].join(" / ");
+    existing.buildingCode = sameBuilding ? existing.buildingCode : null;
+    existing.buildingName = existing.canonicalBuilding;
+    existing.room = sameBuilding ? [...rooms].join(" / ") || null : null;
+    existing.locationType =
+      existing.locationType === meeting.locationType
+        ? existing.locationType
+        : "unmapped";
+    existing.isOnline =
+      existing.isOnline && meeting.isOnline && existing.locationType === "online";
+    existing.isTba =
+      existing.isTba && meeting.isTba && existing.locationType === "tba";
+  }
+
+  return [...grouped.values()];
+}
+
+function normalizeLocation(value) {
+  const location = String(value || "").trim();
+  if (!location || /^(-|tba|to be announced|n\/a)$/i.test(location)) {
+    return {
+      buildingCode: null,
+      buildingName: "TBA",
+      canonicalBuilding: "TBA",
+      room: null,
+      locationType: "tba",
+      isOnline: false,
+      isTba: true,
+    };
+  }
+
+  if (/^(online|virtual classroom)$/i.test(location)) {
+    return {
+      buildingCode: "ONLINE",
+      buildingName: "Online",
+      canonicalBuilding: "Online",
+      room: null,
+      locationType: "online",
+      isOnline: true,
+      isTba: false,
+    };
+  }
+
+  if (/^offcmp$/i.test(location)) {
+    return {
+      buildingCode: "OFFCMP",
+      buildingName: "Off-Campus",
+      canonicalBuilding: "Off-Campus",
+      room: null,
+      locationType: "off-campus",
+      isOnline: false,
+      isTba: false,
+    };
+  }
+
+  const roomMatch = location.match(/^(\S+)\s+(.+)$/);
+  const buildingCode = roomMatch ? roomMatch[1] : location;
+  const room = roomMatch ? roomMatch[2] : null;
+  return {
+    buildingCode,
+    buildingName: buildingCode,
+    canonicalBuilding: buildingCode,
+    room,
+    locationType: "unmapped",
+    isOnline: false,
+    isTba: false,
+  };
+}
+
+function titleCase(value) {
+  const normalized = String(value || "Unknown").trim().toLowerCase();
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
+export function normalizeRow(course, row) {
+  const lines = splitListItems(row.text);
+  const crnIndex = lines.findIndex((line) => /^\d{5,6}$/.test(line));
+  if (crnIndex < 2) {
+    throw new Error(`Could not identify section CRN in "${row.text}"`);
+  }
+
+  const heading = String(course.heading || "").trim();
+  const creditMatch = heading.match(/\((\d+(?:\.\d+)?)\s+credits?\)$/i);
+  const headingWithoutCredits = heading.replace(
+    /\s*\(\d+(?:\.\d+)?\s+credits?\)$/i,
+    ""
+  );
+  const colonIndex = headingWithoutCredits.indexOf(":");
+  if (colonIndex < 1) {
+    throw new Error(`Could not identify course code in "${heading}"`);
+  }
+
+  const classId = headingWithoutCredits.slice(0, colonIndex).trim();
+  const title = headingWithoutCredits.slice(colonIndex + 1).trim();
+  const [subject, ...courseNumberParts] = classId.split(/\s+/);
+  const courseNumber = courseNumberParts.join(" ");
+  if (!subject || !courseNumber || !title) {
+    throw new Error(`Incomplete course heading: "${heading}"`);
+  }
+
+  const status = titleCase(lines[crnIndex - 2]);
+  const section = lines[crnIndex - 1];
+  const crn = lines[crnIndex];
+  const rawDays = splitListItems(row.days);
+  const rawTimes = splitListItems(row.times);
+  const rawLocations = splitListItems(row.locations);
+  const instructors = splitListItems(row.instructors).filter(
+    (name) => name !== "↳"
+  );
+  const meetingCount = Math.max(
+    rawDays.length,
+    rawTimes.length,
+    rawLocations.length,
+    1
+  );
+  const meetings = [];
+
+  for (let index = 0; index < meetingCount; index += 1) {
+    const dayValue = rawDays[index] || (rawDays.length === 1 ? rawDays[0] : "");
+    const timeValue =
+      rawTimes[index] || (rawTimes.length === 1 ? rawTimes[0] : "");
+    const locationValue =
+      rawLocations[index] ||
+      (rawLocations.length === 1 ? rawLocations[0] : "TBA");
+    const days = normalizeDays(dayValue);
+    const { startTime, endTime } = parseTimeRange(timeValue);
+    const location = normalizeLocation(locationValue);
+    let timeDisplay = "TBA";
+    if (startTime && endTime) {
+      timeDisplay = `${days ? `${days} ` : ""}${startTime} - ${endTime}`;
+      if (location.isOnline) timeDisplay += " (Online)";
+    } else if (location.isOnline) {
+      timeDisplay = "Online (Asynchronous)";
+    }
+
+    meetings.push({
+      days,
+      startTime,
+      endTime,
+      timeDisplay,
+      ...location,
+      lng: null,
+      lat: null,
+    });
+  }
+
+  const normalizedMeetings = mergeConcurrentMeetings(meetings);
+  const locationType = normalizedMeetings.some(
+    (meeting) => meeting.locationType === "unmapped"
+  )
+    ? "unmapped"
+    : normalizedMeetings.every((meeting) => meeting.locationType === "online")
+      ? "online"
+      : normalizedMeetings.every((meeting) => meeting.locationType === "tba")
+        ? "tba"
+        : normalizedMeetings.every(
+              (meeting) => meeting.locationType === "off-campus"
+            )
+          ? "off-campus"
+          : "unmapped";
+
+  return {
+    schoolId: "wcc",
+    crn,
+    classId,
+    subject,
+    courseNumber,
+    section,
+    title,
+    credits: creditMatch ? Number(creditMatch[1]) : null,
+    campus: "WCC",
+    scheduleType: "",
+    instructor: instructors.join(", "),
+    status,
+    weeks: lines[crnIndex + 1] || "",
+    dates: lines[crnIndex + 2] || "",
+    courseUrl: course.url || "",
+    locationType,
+    isOnline: locationType === "online",
+    isTba: locationType === "tba",
+    meetings: normalizedMeetings,
+  };
+}
+
+export function readPageCount(text) {
+  const match = String(text || "").match(
+    /(?:Showing\s+)?(\d+)(?:\s+of\s+(\d+))?\s+sections/i
+  );
+  if (!match) {
+    throw new Error(`Could not read the section count from "${text}"`);
+  }
+  const shownCount = Number(match[1]);
+  const totalCount = Number(match[2] || match[1]);
+  if (shownCount !== totalCount) {
+    throw new Error(
+      `The schedule is filtered (${shownCount} of ${totalCount} sections). Clear filters before syncing.`
+    );
+  }
+  return totalCount;
+}
+
+async function getCountText(page) {
+  const texts = await page.locator("p").evaluateAll((paragraphs) =>
+    paragraphs.map((paragraph) => paragraph.innerText.trim())
+  );
+  return texts.find((text) => /\d+\s+sections/i.test(text)) || "";
+}
+
+async function getScrollState(page) {
+  return page.locator("div").evaluateAll((nodes) => {
+    const element = nodes.find(
+      (node) =>
+        getComputedStyle(node).overflowY === "auto" &&
+        node.scrollHeight > node.clientHeight * 5
+    );
+    if (!element) return null;
+    return {
+      height: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      max: element.scrollHeight - element.clientHeight,
+    };
+  });
+}
+
+async function scrollPage(page, top) {
+  return page.locator("div").evaluateAll((nodes, scrollTop) => {
+    const element = nodes.find(
+      (node) =>
+        getComputedStyle(node).overflowY === "auto" &&
+        node.scrollHeight > node.clientHeight * 5
+    );
+    if (!element) return false;
+    element.scrollTop = scrollTop;
+    element.dispatchEvent(new Event("scroll", { bubbles: true }));
+    return true;
+  }, top);
+}
+
+async function captureVisibleSections(page, sections) {
+  const cards = await page.locator(".course").evaluateAll((nodes) =>
+    nodes.map((card) => ({
+      heading: card.querySelector("h3")?.innerText || "",
+      url: card.querySelector("h3 a")?.href || "",
+      rows: [...card.querySelectorAll('[class*="SectionTable-tableRowContent"]')].map(
+        (row) => ({
+          text: row.innerText,
+          days: row.querySelector('[aria-label="Meeting Days"]')?.innerText || "",
+          times: row.querySelector('[aria-label="Meeting Times"]')?.innerText || "",
+          instructors:
+            row.querySelector('[aria-label="Section Instructors"]')?.innerText || "",
+          locations:
+            row.querySelector('[aria-label="Section Locations"]')?.innerText || "",
+        })
+      ),
+    }))
+  );
+
+  for (const card of cards) {
+    if (!card.heading) continue;
+    for (const row of card.rows) {
+      const section = normalizeRow(card, row);
+      const existing = sections.get(section.crn);
+      if (existing && JSON.stringify(existing) !== JSON.stringify(section)) {
+        throw new Error(`Conflicting schedule rows found for CRN ${section.crn}`);
+      }
+      sections.set(section.crn, section);
+    }
+  }
+}
+
+function compareSections(a, b) {
+  return (
+    a.subject.localeCompare(b.subject) ||
+    a.courseNumber.localeCompare(b.courseNumber) ||
+    a.section.localeCompare(b.section) ||
+    a.crn.localeCompare(b.crn)
+  );
+}
+
+function getCounts(sections) {
+  const locations = {
+    campus: 0,
+    online: 0,
+    tba: 0,
+    "off-campus": 0,
+    unmapped: 0,
+  };
+  const statuses = {};
+
+  for (const section of sections) {
+    locations[section.locationType] += 1;
+    statuses[section.status] = (statuses[section.status] || 0) + 1;
+  }
+
+  return { locations, statuses };
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(30_000);
+    const url = `${SCHEDULE_URL}/${args.term}`;
+    console.log(`Opening public WCC schedule for term ${args.term}...`);
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    await page.getByRole("heading", { name: "Course Schedule" }).waitFor();
+    await page.locator(".course").first().waitFor();
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll("p")].some((paragraph) =>
+          /\d+\s+sections/i.test(paragraph.innerText)
+        ),
+      null,
+      { timeout: 30_000 }
+    );
+
+    const countText = await getCountText(page);
+    const expectedCount = readPageCount(countText);
+    const termHeading = page.getByRole("heading", {
+      level: 2,
+      name: new RegExp(`\\b${args.term.slice(0, 4)}\\b`),
+    });
+    await termHeading.waitFor();
+    const termDesc = (await termHeading.first().innerText()).trim();
+    if (!/\b(winter|spring|summer|fall)\b/i.test(termDesc)) {
+      throw new Error(
+        `Could not identify the display name for WCC term ${args.term}.`
+      );
+    }
+    console.log(
+      `The public ${termDesc} schedule reports ${expectedCount} unfiltered sections.`
+    );
+    const sections = new Map();
+    let state = await getScrollState(page);
+    if (!state) {
+      throw new Error("Could not locate the public schedule's scrollable list.");
+    }
+
+    await scrollPage(page, 0);
+    await page.waitForTimeout(args.delay);
+    let target = 0;
+    let iterations = 0;
+    let stableBottomChecks = 0;
+    const maxIterations = expectedCount * 3 + 100;
+
+    while (iterations < maxIterations) {
+      if (!(await scrollPage(page, target))) {
+        throw new Error("The public schedule scroll container disappeared.");
+      }
+      await page.waitForTimeout(args.delay);
+      await captureVisibleSections(page, sections);
+      state = await getScrollState(page);
+      if (!state) {
+        throw new Error("Could not read the public schedule scroll position.");
+      }
+
+      if (target >= state.max) {
+        await page.waitForTimeout(args.delay);
+        await captureVisibleSections(page, sections);
+        const bottomState = await getScrollState(page);
+        if (!bottomState) {
+          throw new Error("Could not verify the end of the schedule list.");
+        }
+        if (bottomState.max > state.max) {
+          target = state.max;
+          stableBottomChecks = 0;
+        } else if (stableBottomChecks >= 1) {
+          break;
+        } else {
+          target = bottomState.max;
+          stableBottomChecks += 1;
+        }
+      } else {
+        target = Math.min(target + args.step, state.max);
+        stableBottomChecks = 0;
+      }
+
+      iterations += 1;
+      if (iterations % 100 === 0) {
+        console.log(
+          `Scrolled ${iterations} times; captured ${sections.size}/${expectedCount} sections.`
+        );
+      }
+    }
+
+    if (iterations >= maxIterations) {
+      throw new Error("Reached the scroll safety limit before finishing the list.");
+    }
+
+    const finalCountText = await getCountText(page);
+    const finalExpectedCount = readPageCount(finalCountText);
+    if (finalExpectedCount !== expectedCount) {
+      throw new Error("The schedule's reported count changed while it was being read.");
+    }
+    if (sections.size !== expectedCount) {
+      throw new Error(
+        `Parsed ${sections.size} unique sections, but the public schedule reports ${expectedCount}; no catalog files were written.`
+      );
+    }
+
+    const sortedSections = [...sections.values()].sort(compareSections);
+    const counts = getCounts(sortedSections);
+    const generatedAt = new Date().toISOString();
+    const fileName = `classes-${args.term}.json`;
+    const index = {
+      academicYear:
+        args.term.slice(4, 6) === "01"
+          ? `${Number(args.term.slice(0, 4)) - 1}-${args.term.slice(0, 4)}`
+          : `${args.term.slice(0, 4)}-${Number(args.term.slice(0, 4)) + 1}`,
+      generatedAt,
+      sourceUrl: url,
+      sourceSectionCount: expectedCount,
+      terms: [
+        {
+          term: args.term,
+          termDesc,
+          file: fileName,
+          totalSections: sortedSections.length,
+          counts: counts.locations,
+          statusCounts: counts.statuses,
+        },
+      ],
+    };
+    const data = {
+      term: args.term,
+      termDesc,
+      generatedAt,
+      sourceUrl: url,
+      totalSections: sortedSections.length,
+      counts: counts.locations,
+      statusCounts: counts.statuses,
+      sections: sortedSections,
+    };
+
+    await fs.mkdir(args.out, { recursive: true });
+    await fs.writeFile(
+      path.join(args.out, fileName),
+      JSON.stringify(data)
+    );
+    await fs.writeFile(
+      path.join(args.out, "catalog-index.json"),
+      JSON.stringify(index, null, 2)
+    );
+    console.log(
+      `Saved ${sortedSections.length} sections to ${path.join(args.out, fileName)}.`
+    );
+    console.log(
+      `Status counts: ${JSON.stringify(counts.statuses)}; location counts: ${JSON.stringify(counts.locations)}.`
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+````
+
+---
+
+## `scripts/fetch-wcc-classes.test.mjs` (77 lines)
+
+````javascript
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  normalizeDays,
+  normalizeRow,
+  readPageCount,
+  parseTimeRange,
+} from "./fetch-wcc-classes.mjs";
+
+test("normalizes WCC day and time labels for the class schedule", () => {
+  assert.equal(normalizeDays("Tue, Thu"), "TR");
+  assert.deepEqual(parseTimeRange("8:00am - 11:55am"), {
+    startTime: "8:00 AM",
+    endTime: "11:55 AM",
+  });
+});
+
+test("requires an unfiltered section count before syncing", () => {
+  assert.equal(readPageCount("1433 sections"), 1433);
+  assert.throws(
+    () => readPageCount("Showing 78 of 1433 sections"),
+    /schedule is filtered/
+  );
+});
+
+test("merges concurrent room listings and preserves enrollment status", () => {
+  const section = normalizeRow(
+    {
+      heading: "WAF 232: Semi-Automatic Welding Processes (4 credits)",
+      url: "https://catalog.wccnet.edu/current/courses/waf-232.php",
+    },
+    {
+      text: "Waitlist\n03\n13463\n15 Weeks\nJan 11 - May 3",
+      days: "Mon, Wed\nMon, Wed",
+      times: "8:00am - 11:55am\n8:00am - 11:55am",
+      instructors: "Glenn Kay\n↳",
+      locations: "OE 127\nOE 137",
+    }
+  );
+
+  assert.equal(section.status, "Waitlist");
+  assert.equal(section.classId, "WAF 232");
+  assert.equal(section.credits, 4);
+  assert.equal(section.meetings.length, 1);
+  assert.equal(section.meetings[0].days, "MW");
+  assert.equal(section.meetings[0].room, "127 / 137");
+});
+
+test("recognizes asynchronous online sections", () => {
+  const section = normalizeRow(
+    { heading: "ANT 201: Cultural Anthropology (3 credits)" },
+    {
+      text: "Open\nD01\n14597\n15 Weeks\nJan 11 - May 3",
+      days: "-",
+      times: "-",
+      locations: "Online",
+    }
+  );
+
+  assert.equal(section.isOnline, true);
+  assert.equal(section.meetings[0].timeDisplay, "Online (Asynchronous)");
+});
+
+test("marks WCC OFFCMP placements as off campus", () => {
+  const section = normalizeRow(
+    { heading: "ECD 132: Child Development Practicum I (1 credit)" },
+    {
+      text: "Permission\n01\n15536\n15 Weeks\nJan 11 - May 3",
+      days: "-",
+      times: "-",
+      locations: "OFFCMP",
+    }
+  );
+
+  assert.equal(section.locationType, "off-campus");
+  assert.equal(section.meetings[0].canonicalBuilding, "Off-Campus");
+});
+````
+
+---
 ## `my-react-app/frontend_map/public/data/catalog-index.json` (32 lines)
 
 ````json
@@ -7311,7 +8223,40 @@ main().catch((err) => {
 
 ---
 
-## Generated Course Catalog JSON Datasets (`classes-202710.json` & `classes-202720.json`)
+## `my-react-app/frontend_map/public/data/wcc/catalog-index.json` (27 lines)
+
+````json
+{
+  "academicYear": "2026-2027",
+  "generatedAt": "2026-12-03T18:59:14.714Z",
+  "sourceUrl": "https://experience.elluciancloud.com/wcc/page/001G000000iHn4kIAC/wcc/solution-section-catalog/browse-sections/202701",
+  "sourceSectionCount": 1434,
+  "terms": [
+    {
+      "term": "202701",
+      "termDesc": "Winter 2027",
+      "file": "classes-202701.json",
+      "totalSections": 1434,
+      "counts": {
+        "campus": 0,
+        "online": 570,
+        "tba": 0,
+        "off-campus": 10,
+        "unmapped": 854
+      },
+      "statusCounts": {
+        "Open": 844,
+        "Waitlist": 485,
+        "Closed": 79,
+        "Permission": 26
+      }
+    }
+  ]
+}
+````
+
+---
+## Generated EMU Course Catalog JSON Datasets (`classes-202710.json` & `classes-202720.json`)
 
 These two files are single-line generated Banner SSB catalog dumps produced by `scripts/fetch-emu-classes.mjs`. Their top-level metadata and representative section entries are included below in lieu of multi-megabyte minified arrays.
 
@@ -7406,6 +8351,113 @@ These two files are single-line generated Banner SSB catalog dumps produced by `
         }
       ]
     }
+  }
+}
+````
+
+---
+
+## Generated WCC Course Catalog JSON Dataset (`public/data/wcc/classes-202701.json`)
+
+This file is a single-line generated Ellucian Experience catalog dump produced by `scripts/fetch-wcc-classes.mjs`. Its top-level metadata and representative section entries are included below in lieu of the full array.
+
+````json
+{
+  "wcc/classes-202701.json": {
+    "term": "202701",
+    "termDesc": "Winter 2027",
+    "generatedAt": "2026-12-03T18:59:14.714Z",
+    "sourceUrl": "https://experience.elluciancloud.com/wcc/page/001G000000iHn4kIAC/wcc/solution-section-catalog/browse-sections/202701",
+    "totalSections": 1434,
+    "counts": {
+      "campus": 0,
+      "online": 570,
+      "tba": 0,
+      "off-campus": 10,
+      "unmapped": 854
+    },
+    "statusCounts": {
+      "Open": 844,
+      "Waitlist": 485,
+      "Closed": 79,
+      "Permission": 26
+    },
+    "sampleSections": [
+      {
+        "schoolId": "wcc",
+        "crn": "12855",
+        "classId": "ACC 110",
+        "subject": "ACC",
+        "courseNumber": "110",
+        "section": "D01",
+        "title": "Payroll Accounting",
+        "credits": 2,
+        "campus": "WCC",
+        "scheduleType": "",
+        "instructor": "Stephanie Sullivan",
+        "status": "Open",
+        "weeks": "15 Weeks",
+        "dates": "Jan 11 - May 3",
+        "courseUrl": "https://catalog.wccnet.edu/current/courses/acc-110.php",
+        "locationType": "online",
+        "isOnline": true,
+        "isTba": false,
+        "meetings": [
+          {
+            "days": "",
+            "startTime": null,
+            "endTime": null,
+            "timeDisplay": "Online (Asynchronous)",
+            "buildingCode": "ONLINE",
+            "buildingName": "Online",
+            "canonicalBuilding": "Online",
+            "room": null,
+            "locationType": "online",
+            "isOnline": true,
+            "isTba": false,
+            "lng": null,
+            "lat": null
+          }
+        ]
+      },
+      {
+        "schoolId": "wcc",
+        "crn": "16095",
+        "classId": "ACC 111",
+        "subject": "ACC",
+        "courseNumber": "111",
+        "section": "01",
+        "title": "Principles of Financial Accounting",
+        "credits": 3,
+        "campus": "WCC",
+        "scheduleType": "",
+        "instructor": "Winnie Ky",
+        "status": "Open",
+        "weeks": "15 Weeks",
+        "dates": "Jan 12 - Apr 29",
+        "courseUrl": "https://catalog.wccnet.edu/current/courses/acc-111.php",
+        "locationType": "unmapped",
+        "isOnline": false,
+        "isTba": false,
+        "meetings": [
+          {
+            "days": "TR",
+            "startTime": "11:00 AM",
+            "endTime": "12:25 PM",
+            "timeDisplay": "TR 11:00 AM - 12:25 PM",
+            "buildingCode": "BE",
+            "buildingName": "BE",
+            "canonicalBuilding": "BE",
+            "room": "280",
+            "locationType": "unmapped",
+            "isOnline": false,
+            "isTba": false,
+            "lng": null,
+            "lat": null
+          }
+        ]
+      }
+    ]
   }
 }
 ````

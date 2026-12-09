@@ -50,7 +50,7 @@ The application occupies a locked full-viewport shell (`h-screen flex flex-col o
 The `<header>` is grouped into three flex clusters (`flex-wrap justify-between items-center gap-3`):
 1. **Identity & Context Cluster (Left):**
    - `GraduationCap` icon + dynamic portal title (`{selectedSchool.shortName} Info Map`).
-   - Accessible `<select>` dropdowns for **School** (`EMU` / `U-M`) and **Campus** (`Main` / `West`, or `Ann Arbor` / `Dearborn` / `Flint`).
+   - Accessible `<select>` dropdowns for **School** (`EMU` / `U-M` / `WCC`) and **Campus** (`Main` / `West`, `Ann Arbor` / `Dearborn` / `Flint`, or `Main`).
 2. **Primary Tab Bar (Center):**
    - `NAV_TABS`: `Events`, `Food`, `Classes`, `Attractions`, `POIs`, `Chats`. Active tabs display `bg-emu-dark text-white font-semibold border-b-2 border-yellow-400`.
    - **`REQUESTS ({count})` Button:** High-visibility amber/gold button with a `Bell` icon so pending community event submissions are always discoverable.
@@ -69,11 +69,11 @@ The `<header>` is grouped into three flex clusters (`flex-wrap justify-between i
 - **REQUESTS:** Yellow-bordered queue cards displaying the submitter's name/major and three moderation actions (`Locate`, `Decline`, `Approve (+30 XP)`).
 
 ### B. `Food` & `POIs` Cards
-- Clean single-column information cards pairing header title/address (or hours/contact), a category/type pill (orange for dining, red for POIs/services), descriptive body text, and a bottom action bar with `Locate`.
+- Clean single-column information cards pairing header title/address (or hours/contact), a category/type pill (orange for dining, red for POIs/services), descriptive body text, optional `Official details` external link (`sourceUrl`), and a bottom action bar with `Locate`.
 
 ### C. `Classes` Panel, `ClassScheduleTimeline`, `ClassRoutes` & `BuildingFloorWidget`
 1. **Semester Switcher, Class Routes Toggle & Catalog Search Card:**
-   - Tabbed term selector (`Fall 2026 (n)`, `Winter 2027 (n)`), optional `Or add manually` toggle (hidden while Class Routes is active), live search input filtering up to 20 sections, and a 5-column responsive manual entry grid (`sm:grid-cols-5`).
+   - Tabbed term selector (`Fall 2026 (n)`, `Winter 2027 (n)`), optional `Or add manually` toggle (hidden while Class Routes is active), optional 2-column external `catalogResources` card grid (`sm:grid-cols-2`, used by WCC), live search input filtering up to 20 sections (showing rose `sec.status` pills like `Waitlist`/`Closed`/`Permission` for non-`Open` sections), and a 5-column responsive manual entry grid (`sm:grid-cols-5`).
    - When `selectedSchoolId === "emu"`, a green **Class Routes** / **Class Schedule** toggle button (`bg-emu-green hover:bg-emu-dark text-white`, `Navigation` icon, `aria-pressed`) sits in the schedule header to swap the timeline/search area for `<ClassRoutes />`.
 2. **Weekly Timeline (`ClassScheduleTimeline.jsx`):**
    - **Header Row:** Term summary + color legend (`Campus`, `Online`, `TBA`) + `Timeline | List` segmented toggle.
@@ -92,7 +92,7 @@ The `<header>` is grouped into three flex clusters (`flex-wrap justify-between i
 4. **Academic Building Directory:** Scrollable building reference cards (for EMU) showing building code badges (`PH`, `SILL`, `STRG`, `MJ`, `OWEN`), departments, room ranges, and `Locate` buttons.
 
 ### D. `Attractions` View & Region Switcher
-- Segmented region pill bar (`Campus (5)`, `Ypsi (9)` for EMU; `Ann Arbor (11)` for U-M) with live counts.
+- Segmented region pill bar (`Campus (5)`, `Ypsi (9)` for EMU; `Ann Arbor (11)` for U-M; `Nearby Ann Arbor (2)` for WCC) with live counts, plus an optional `Official sources` link strip when attractions supply `sourceUrl`.
 - Keyboard-accessible (`role="button"`, `tabIndex={0}`, Enter/Space) attraction cards that highlight with a green ring (`ring-2 ring-emu-green`) when selected either from the list or by clicking the corresponding map graphic.
 
 ### E. `Chats` View

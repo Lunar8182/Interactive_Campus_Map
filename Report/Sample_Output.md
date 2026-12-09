@@ -1,6 +1,6 @@
 # Interactive Campus Map — Sample Output
 
-This document presents verified outputs observed from the repository's unit tests, JavaScript syntax checks, `oxlint` linter, Vite production build, building floor parser, and EMU course catalog dataset, alongside representative Firestore document structures, UI workflow states, and illustrative Class Routes scenarios derived from the application source.
+This document presents verified outputs observed from the repository's unit tests, JavaScript syntax checks, `oxlint` linter, Vite production build, building floor parser, and EMU/WCC course catalog datasets, alongside representative Firestore document structures, UI workflow states, and illustrative Class Routes scenarios derived from the application source.
 
 ---
 
@@ -42,11 +42,13 @@ Command executed across `src/data/*.js`, `src/data/emu/*.js`, `src/data/umich/*.
 All JS syntax checks passed
 ```
 
-Observed `node --check` verification on `googleRouting.mjs`:
+Observed `node --check` verification on `googleRouting.mjs`, `fetch-wcc-classes.mjs`, and `fetch-wcc-classes.test.mjs`:
 ```bash
 node --check my-react-app/frontend_map/src/components/googleRouting.mjs
+node --check scripts/fetch-wcc-classes.mjs
+node --check scripts/fetch-wcc-classes.test.mjs
 ```
-Exited with code `0`.
+All exited with code `0`. *(Note: Running `node --test scripts/fetch-wcc-classes.test.mjs` requires installing root `playwright` via `npm install` at the repository root.)*
 
 Observed `oxlint` and `vite build` output on `mark_branch` (`npm --prefix my-react-app/frontend_map run lint` and `build`):
 ```text
@@ -167,6 +169,96 @@ In `BuildingFloorWidget.jsx`, `Pray-Harrold 503` renders a 7-floor vertical stac
         "isTba": false,
         "lng": -83.6223,
         "lat": 42.2494
+      }
+    ]
+  }
+]
+```
+
+---
+
+## 4B. WCC Course Catalog Pipeline Output (`public/data/wcc/`)
+
+### `public/data/wcc/catalog-index.json` Summary
+- **Academic Year:** `2026-2027`
+- **Generated At:** `2026-12-03T18:59:14.714Z`
+- **Source URL:** `https://experience.elluciancloud.com/wcc/page/001G000000iHn4kIAC/wcc/solution-section-catalog/browse-sections/202701`
+- **Winter 2027 (`202701`):** `1,434` total sections (`0` campus, `570` online, `0` tba, `10` off-campus, `854` unmapped; statuses: `844` Open, `485` Waitlist, `79` Closed, `26` Permission)
+
+### Sample Normalized Sections (`public/data/wcc/classes-202701.json`)
+```json
+[
+  {
+    "schoolId": "wcc",
+    "crn": "12855",
+    "classId": "ACC 110",
+    "subject": "ACC",
+    "courseNumber": "110",
+    "section": "D01",
+    "title": "Payroll Accounting",
+    "credits": 2,
+    "campus": "WCC",
+    "scheduleType": "",
+    "instructor": "Stephanie Sullivan",
+    "status": "Open",
+    "weeks": "15 Weeks",
+    "dates": "Jan 11 - May 3",
+    "courseUrl": "https://catalog.wccnet.edu/current/courses/acc-110.php",
+    "locationType": "online",
+    "isOnline": true,
+    "isTba": false,
+    "meetings": [
+      {
+        "days": "",
+        "startTime": null,
+        "endTime": null,
+        "timeDisplay": "Online (Asynchronous)",
+        "buildingCode": "ONLINE",
+        "buildingName": "Online",
+        "canonicalBuilding": "Online",
+        "room": null,
+        "locationType": "online",
+        "isOnline": true,
+        "isTba": false,
+        "lng": null,
+        "lat": null
+      }
+    ]
+  },
+  {
+    "schoolId": "wcc",
+    "crn": "16095",
+    "classId": "ACC 111",
+    "subject": "ACC",
+    "courseNumber": "111",
+    "section": "01",
+    "title": "Principles of Financial Accounting",
+    "credits": 3,
+    "campus": "WCC",
+    "scheduleType": "",
+    "instructor": "Winnie Ky",
+    "status": "Open",
+    "weeks": "15 Weeks",
+    "dates": "Jan 12 - Apr 29",
+    "courseUrl": "https://catalog.wccnet.edu/current/courses/acc-111.php",
+    "locationType": "unmapped",
+    "isOnline": false,
+    "isTba": false,
+    "meetings": [
+      {
+        "days": "TR",
+        "startTime": "11:00 AM",
+        "endTime": "12:25 PM",
+        "timeDisplay": "TR 11:00 AM - 12:25 PM",
+        "buildingCode": "BE",
+        "buildingName": "BE",
+        "canonicalBuilding": "BE",
+        "room": "280",
+        "locationType": "unmapped",
+        "isOnline": false,
+        "isTba": false,
+        "lng": null,
+        "lat": null
       }
     ]
   }

@@ -1,6 +1,6 @@
 # Interactive Campus Map — User Interface Design
 
-This document specifies the visual design system, spatial layout, interactive components, modals, and motion behaviors implemented across [index.html](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/index.html), [App.css](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/App.css), [index.css](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/index.css), [App.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/App.jsx), [ClassScheduleTimeline.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassScheduleTimeline.jsx), and [BuildingFloorWidget.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/BuildingFloorWidget.jsx).
+This document specifies the visual design system, spatial layout, interactive components, modals, and motion behaviors implemented across index.html, App.css, index.css, App.jsx, ClassScheduleTimeline.jsx, BuildingFloorWidget.jsx, ClassRoutes.jsx, and ClassLocationMap.jsx.
 
 ---
 
@@ -71,9 +71,10 @@ The `<header>` is grouped into three flex clusters (`flex-wrap justify-between i
 ### B. `Food` & `POIs` Cards
 - Clean single-column information cards pairing header title/address (or hours/contact), a category/type pill (orange for dining, red for POIs/services), descriptive body text, and a bottom action bar with `Locate`.
 
-### C. `Classes` Panel, `ClassScheduleTimeline` & `BuildingFloorWidget`
-1. **Semester Switcher & Catalog Search Card:**
-   - Tabbed term selector (`Fall 2026 (n)`, `Winter 2027 (n)`), optional `Or add manually` toggle, live search input filtering up to 20 sections, and a 5-column responsive manual entry grid (`sm:grid-cols-5`).
+### C. `Classes` Panel, `ClassScheduleTimeline`, `ClassRoutes` & `BuildingFloorWidget`
+1. **Semester Switcher, Class Routes Toggle & Catalog Search Card:**
+   - Tabbed term selector (`Fall 2026 (n)`, `Winter 2027 (n)`), optional `Or add manually` toggle (hidden while Class Routes is active), live search input filtering up to 20 sections, and a 5-column responsive manual entry grid (`sm:grid-cols-5`).
+   - When `selectedSchoolId === "emu"`, a green **Class Routes** / **Class Schedule** toggle button (`bg-emu-green hover:bg-emu-dark text-white`, `Navigation` icon, `aria-pressed`) sits in the schedule header to swap the timeline/search area for `<ClassRoutes />`.
 2. **Weekly Timeline (`ClassScheduleTimeline.jsx`):**
    - **Header Row:** Term summary + color legend (`Campus`, `Online`, `TBA`) + `Timeline | List` segmented toggle.
    - **7-Day CSS Grid (`44px repeat(7, minmax(0, 1fr))`):**
@@ -84,7 +85,11 @@ The `<header>` is grouped into three flex clusters (`flex-wrap justify-between i
      - Appears below the grid when a block is clicked.
      - On the right side of the info block, `BuildingFloorWidget` renders a compact vertical stack of 48px × 14px (`w-12 h-3.5`) floor rectangles ordered top-to-bottom (highest floor at top, `LL`/`G` at bottom), highlighting the matched floor in `#4ade80` with `aria-label` accessibility text.
    - **Unscheduled Section:** Lists asynchronous online and `TBA` courses in compact horizontal rows underneath the grid.
-3. **Academic Building Directory:** Scrollable building reference cards (for EMU) showing building code badges (`PH`, `SILL`, `STRG`, `MJ`, `OWEN`), departments, room ranges, and `Locate` buttons.
+3. **Class Routes Subview (`ClassRoutes.jsx` & `ClassLocationMap.jsx`, EMU):**
+   - **Header & Controls:** Term subtitle, `Back to schedule` action (`ArrowLeft`), weekday selector pill strip (`Mon`–`Sun` with `bg-emu-green text-white` active vs. `bg-gray-100 text-gray-700` inactive), and `Walk` / `Drive` mode toggles (`Footprints`, `Car`).
+   - **Collapsible `Class locations` Map Card (`ClassLocationMap.jsx`):** Bordered container (`border-green-200`) with a `Show Google Map` / `Hide map` button, lazy `260px`-tall Google Map canvas when expanded, and status fallback notices (`Map key not configured...`, `Google Map unavailable...`) so schedule estimates remain accessible without a map key.
+   - **Chronological Meeting & Transition Cards:** Class cards (`bg-emu-light`) alternate with transition cards (`border-green-200`) showing estimated travel time/miles, feasibility status (`text-red-700` for overlaps or potential late arrivals, `text-gray-700` for spare time), and `View directions in Google Maps` external links (`Navigation` icon) for distinct physical buildings.
+4. **Academic Building Directory:** Scrollable building reference cards (for EMU) showing building code badges (`PH`, `SILL`, `STRG`, `MJ`, `OWEN`), departments, room ranges, and `Locate` buttons.
 
 ### D. `Attractions` View & Region Switcher
 - Segmented region pill bar (`Campus (5)`, `Ypsi (9)` for EMU; `Ann Arbor (11)` for U-M) with live counts.

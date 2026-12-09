@@ -18,23 +18,26 @@
 14. `my-react-app/frontend_map/src/App.jsx`
 15. `my-react-app/frontend_map/src/components/ClassScheduleTimeline.jsx`
 16. `my-react-app/frontend_map/src/components/BuildingFloorWidget.jsx`
-17. `my-react-app/frontend_map/src/data/index.js`
-18. `my-react-app/frontend_map/src/data/schools.js`
-19. `my-react-app/frontend_map/src/data/emu/index.js`
-20. `my-react-app/frontend_map/src/data/emu/school.js`
-21. `my-react-app/frontend_map/src/data/emu/locations.js`
-22. `my-react-app/frontend_map/src/data/emu/attractions.js`
-23. `my-react-app/frontend_map/src/data/emu/events.js`
-24. `my-react-app/frontend_map/src/data/emu/buildingFloors.js`
-25. `my-react-app/frontend_map/src/data/emu/buildingFloors.test.js`
-26. `my-react-app/frontend_map/src/data/umich/index.js`
-27. `my-react-app/frontend_map/src/data/umich/school.js`
-28. `my-react-app/frontend_map/src/data/umich/locations.js`
-29. `my-react-app/frontend_map/src/data/umich/attractions.js`
-30. `scripts/fetch-emu-classes.mjs`
-31. `scripts/emu-buildings.json`
-32. `my-react-app/frontend_map/public/data/catalog-index.json`
-33. Generated Course Catalog JSON Datasets (`classes-202710.json`, `classes-202720.json`) — Schema & Sample Entries
+17. `my-react-app/frontend_map/src/components/ClassRoutes.jsx`
+18. `my-react-app/frontend_map/src/components/ClassLocationMap.jsx`
+19. `my-react-app/frontend_map/src/components/googleRouting.mjs`
+20. `my-react-app/frontend_map/src/data/index.js`
+21. `my-react-app/frontend_map/src/data/schools.js`
+22. `my-react-app/frontend_map/src/data/emu/index.js`
+23. `my-react-app/frontend_map/src/data/emu/school.js`
+24. `my-react-app/frontend_map/src/data/emu/locations.js`
+25. `my-react-app/frontend_map/src/data/emu/attractions.js`
+26. `my-react-app/frontend_map/src/data/emu/events.js`
+27. `my-react-app/frontend_map/src/data/emu/buildingFloors.js`
+28. `my-react-app/frontend_map/src/data/emu/buildingFloors.test.js`
+29. `my-react-app/frontend_map/src/data/umich/index.js`
+30. `my-react-app/frontend_map/src/data/umich/school.js`
+31. `my-react-app/frontend_map/src/data/umich/locations.js`
+32. `my-react-app/frontend_map/src/data/umich/attractions.js`
+33. `scripts/fetch-emu-classes.mjs`
+34. `scripts/emu-buildings.json`
+35. `my-react-app/frontend_map/public/data/catalog-index.json`
+36. Generated Course Catalog JSON Datasets (`classes-202710.json`, `classes-202720.json`) — Schema & Sample Entries
 
 ---
 
@@ -564,7 +567,7 @@ body,
 
 ---
 
-## `my-react-app/frontend_map/src/App.jsx` (3363 lines)
+## `my-react-app/frontend_map/src/App.jsx` (3472 lines)
 
 ````jsx
 /**
@@ -630,6 +633,7 @@ import {
   Navigation,
 } from "lucide-react";
 import ClassScheduleTimeline from "./components/ClassScheduleTimeline";
+import ClassRoutes from "./components/ClassRoutes";
 import { SCHOOL_DATA, SCHOOLS } from "./data";
 import "./App.css";
 
@@ -917,6 +921,7 @@ export default function App() {
 
   const [catalogIndexBySchool, setCatalogIndexBySchool] = useState({});
   const [selectedCatalogTerm, setSelectedCatalogTerm] = useState("202710");
+  const [showClassRoutes, setShowClassRoutes] = useState(false);
   const [catalogBySchool, setCatalogBySchool] = useState({});
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
@@ -1716,6 +1721,7 @@ export default function App() {
     setSelectedEventModal(null);
     setClassSearchQuery("");
     setShowManualClassForm(false);
+    setShowClassRoutes(false);
     setEvents([]);
     setRequests([]);
     setChatMessages([]);
@@ -2815,6 +2821,16 @@ export default function App() {
                   <p className="text-xs text-gray-700 my-2 leading-relaxed">
                     {spot.highlights}
                   </p>
+                  {spot.sourceUrl && (
+                    <a
+                      href={spot.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-emu-green hover:underline"
+                    >
+                      Official details
+                    </a>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
                     <div className="space-y-0.5">
                       <p className="font-semibold text-emu-green flex items-center">
@@ -2859,6 +2875,12 @@ export default function App() {
               schoolSchedules[selectedCatalogTerm] || [];
             const schoolCatalog = catalogBySchool[selectedSchoolId] || {};
             const canSearchCatalog = Boolean(selectedSchool.catalog?.indexUrl);
+            const catalogResources = selectedSchool.catalog?.resources || [];
+            const emptyClassScheduleMessage = canSearchCatalog
+              ? "Search above to add classes."
+              : catalogResources.length > 0
+                ? "Use the official course resources above; in-app class entry is not configured."
+                : "In-app class entry is not configured for this school yet.";
 
             return (
             <div className="space-y-5 pb-20">
@@ -2874,6 +2896,17 @@ export default function App() {
                   <h3 className="text-sm font-extrabold text-emu-dark">
                     My {selectedSchool.shortName} Class Schedule (+15 XP per class)
                   </h3>
+                  {selectedSchoolId === "emu" && (
+                    <button
+                      type="button"
+                      aria-pressed={showClassRoutes}
+                      onClick={() => setShowClassRoutes((prev) => !prev)}
+                      className="ml-auto px-3 py-2 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center gap-1"
+                    >
+                      <Navigation className="w-4 h-4" />
+                      {showClassRoutes ? "Class Schedule" : "Class Routes"}
+                    </button>
+                  )}
                   <div className="flex items-center gap-3">
                     <div
                       className="inline-flex bg-gray-100 p-0.5 rounded-lg border border-gray-200"
@@ -2901,7 +2934,7 @@ export default function App() {
                         );
                       })}
                     </div>
-                    {selectedSchool.catalog?.manualEntry && (
+                    {selectedSchool.catalog?.manualEntry && !showClassRoutes && (
                       <button
                         type="button"
                         onClick={() => setShowManualClassForm((prev) => !prev)}
@@ -2913,203 +2946,244 @@ export default function App() {
                   </div>
                 </div>
 
-                {canSearchCatalog && (
-                  <div className="mb-3">
-                    <input
-                      type="text"
-                      placeholder={`Search ${activeTermMeta.termDesc} classes (e.g. COSC 411, CRN, title)...`}
-                      value={classSearchQuery}
-                      onChange={(e) => setClassSearchQuery(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    />
-                  </div>
-                )}
+                {showClassRoutes ? (
+                  <ClassRoutes
+                    key={selectedCatalogTerm}
+                    savedClasses={activeTermClasses}
+                    termLabel={activeTermMeta.termDesc}
+                    onBack={() => setShowClassRoutes(false)}
+                  />
+                ) : (
+                  <>
+                    {canSearchCatalog && (
+                      <div className="mb-3">
+                        <input
+                          type="text"
+                          placeholder={`Search ${activeTermMeta.termDesc} classes (e.g. COSC 411, CRN, title)...`}
+                          value={classSearchQuery}
+                          onChange={(e) => setClassSearchQuery(e.target.value)}
+                          className="w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        />
+                      </div>
+                    )}
 
-                {catalogLoading && (
-                  <p className="text-xs text-gray-500 mb-2">
-                    Loading {selectedSchool.shortName} class catalog...
-                  </p>
-                )}
-                {catalogError && (
-                  <p className="text-xs text-red-600 mb-2">{catalogError}</p>
-                )}
-                {!canSearchCatalog && (
-                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
-                    A {selectedSchool.shortName} class catalog is not configured yet.
-                    Add an authorized data source before importing course information.
-                  </p>
-                )}
+                    {catalogLoading && (
+                      <p className="text-xs text-gray-500 mb-2">
+                        Loading {selectedSchool.shortName} class catalog...
+                      </p>
+                    )}
+                    {catalogError && (
+                      <p className="text-xs text-red-600 mb-2">{catalogError}</p>
+                    )}
+                    {!canSearchCatalog && (
+                      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
+                        In-app {selectedSchool.shortName} course search is not configured.
+                        {catalogResources.length > 0
+                          ? " Use the official resources below to browse courses."
+                          : " An authorized data source is needed before course information can be imported."}
+                      </p>
+                    )}
 
-                {canSearchCatalog &&
-                  classSearchQuery.trim().length >= 2 &&
-                  !catalogLoading && (
-                  <div className="max-h-60 overflow-y-auto emu-scrollbar border border-gray-200 rounded-lg divide-y divide-gray-100 mb-3">
-                    {(() => {
-                      const rawQ = classSearchQuery.trim().toLowerCase();
-                      const compactQ = rawQ.replace(/\s+/g, "");
-                      const sections = schoolCatalog[selectedCatalogTerm] || [];
-                      const matches = sections
-                        .filter((sec) => {
-                          const idCompact = sec.classId.toLowerCase().replace(/\s+/g, "");
-                          return (
-                            idCompact.includes(compactQ) ||
-                            sec.classId.toLowerCase().includes(rawQ) ||
-                            sec.crn.includes(rawQ) ||
-                            sec.title.toLowerCase().includes(rawQ) ||
-                            sec.meetings.some((m) =>
-                              (m.canonicalBuilding || "").toLowerCase().includes(rawQ)
-                            )
-                          );
-                        })
-                        .slice(0, 20);
-
-                      if (matches.length === 0) {
-                        return (
-                          <p className="text-xs text-gray-400 p-3 text-center">
-                            No matching classes found in this term.
-                          </p>
-                        );
-                      }
-
-                      return matches.map((sec) => {
-                        const primary =
-                          sec.meetings.find((m) => m.locationType === "campus") ||
-                          sec.meetings[0];
-                        return (
-                          <div
-                            key={sec.crn}
-                            className="flex items-center justify-between gap-2 p-2.5 hover:bg-gray-50 text-xs"
+                    {catalogResources.length > 0 && (
+                      <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                        {catalogResources.map((resource) => (
+                          <a
+                            key={resource.url}
+                            href={resource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-lg border border-gray-200 bg-gray-50 p-3 hover:border-green-300 hover:bg-green-50"
                           >
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-bold text-emu-dark">
-                                  {sec.classId}-{sec.section}
-                                </span>
-                                <span className="text-[10px] text-gray-400">
-                                  CRN {sec.crn}
-                                </span>
-                                {sec.isOnline ? (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
-                                    Online
-                                  </span>
-                                ) : sec.isTba ? (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
-                                    TBA
-                                  </span>
-                                ) : sec.locationType === "off-campus" ? (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
-                                    Off-Campus
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-emu-dark">
-                                    {primary?.canonicalBuilding}
-                                    {primary?.room ? ` ${primary.room}` : ""}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-gray-700 truncate">{sec.title}</p>
-                              <p className="text-[11px] text-gray-500">
-                                {sec.meetings.map((m) => m.timeDisplay).join(" • ")}
+                            <span className="block text-xs font-bold text-emu-dark">
+                              {resource.label}
+                            </span>
+                            <span className="mt-1 block text-[11px] text-gray-600">
+                              {resource.description}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
+                    {canSearchCatalog &&
+                      classSearchQuery.trim().length >= 2 &&
+                      !catalogLoading && (
+                      <div className="max-h-60 overflow-y-auto emu-scrollbar border border-gray-200 rounded-lg divide-y divide-gray-100 mb-3">
+                        {(() => {
+                          const rawQ = classSearchQuery.trim().toLowerCase();
+                          const compactQ = rawQ.replace(/\s+/g, "");
+                          const sections = schoolCatalog[selectedCatalogTerm] || [];
+                          const matches = sections
+                            .filter((sec) => {
+                              const idCompact = sec.classId.toLowerCase().replace(/\s+/g, "");
+                              return (
+                                idCompact.includes(compactQ) ||
+                                sec.classId.toLowerCase().includes(rawQ) ||
+                                sec.crn.includes(rawQ) ||
+                                sec.title.toLowerCase().includes(rawQ) ||
+                                sec.meetings.some((m) =>
+                                  (m.canonicalBuilding || "").toLowerCase().includes(rawQ)
+                                )
+                              );
+                            })
+                            .slice(0, 20);
+
+                          if (matches.length === 0) {
+                            return (
+                              <p className="text-xs text-gray-400 p-3 text-center">
+                                No matching classes found in this term.
                               </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleAddCatalogSection(sec)}
-                              className="shrink-0 px-2.5 py-1 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg"
-                            >
-                              Add
-                            </button>
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
-                )}
+                            );
+                          }
 
-                {selectedSchool.catalog?.manualEntry && showManualClassForm && (
-                  <form
-                    onSubmit={handleAddClass}
-                    className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 pt-2 border-t border-gray-100"
-                  >
-                    <input
-                      type="text"
-                      placeholder="Course (e.g. COSC 481)"
-                      value={newClassForm.course}
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, course: e.target.value })
-                      }
-                      required
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    />
-                    <select
-                      value={newClassForm.building}
-                      onChange={(e) => {
-                        const nextBuilding = e.target.value;
-                        const isSpecial =
-                          nextBuilding === "Online" || nextBuilding === "TBA";
-                        setNewClassForm({
-                          ...newClassForm,
-                          building: nextBuilding,
-                          room: isSpecial ? "" : newClassForm.room,
-                        });
-                      }}
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    >
-                      {selectedSchoolData.academicBuildings.map((b) => (
-                        <option key={b.id} value={b.name}>
-                          {b.name}
-                        </option>
-                      ))}
-                      <option value="Online">Online (No Physical Building)</option>
-                      <option value="TBA">TBA (Location Pending)</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Room (optional, e.g. 503)"
-                      value={newClassForm.room}
-                      disabled={
-                        newClassForm.building === "Online" ||
-                        newClassForm.building === "TBA"
-                      }
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, room: e.target.value })
-                      }
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none disabled:bg-gray-100 disabled:text-gray-400"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Days/Time"
-                      value={newClassForm.time}
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, time: e.target.value })
-                      }
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center justify-center space-x-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add</span>
-                    </button>
-                  </form>
-                )}
+                          return matches.map((sec) => {
+                            const primary =
+                              sec.meetings.find((m) => m.locationType === "campus") ||
+                              sec.meetings[0];
+                            return (
+                              <div
+                                key={sec.crn}
+                                className="flex items-center justify-between gap-2 p-2.5 hover:bg-gray-50 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-bold text-emu-dark">
+                                      {sec.classId}-{sec.section}
+                                    </span>
+                                    <span className="text-[10px] text-gray-400">
+                                      CRN {sec.crn}
+                                    </span>
+                                    {sec.status &&
+                                      sec.status.toLowerCase() !== "open" && (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">
+                                          {sec.status}
+                                        </span>
+                                      )}
+                                    {sec.isOnline ? (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
+                                        Online
+                                      </span>
+                                    ) : sec.isTba ? (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                                        TBA
+                                      </span>
+                                    ) : sec.locationType === "off-campus" ? (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
+                                        Off-Campus
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-emu-dark">
+                                        {primary?.canonicalBuilding}
+                                        {primary?.room ? ` ${primary.room}` : ""}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-gray-700 truncate">{sec.title}</p>
+                                  <p className="text-[11px] text-gray-500">
+                                    {sec.meetings.map((m) => m.timeDisplay).join(" • ")}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddCatalogSection(sec)}
+                                  className="shrink-0 px-2.5 py-1 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg"
+                                >
+                                  Add
+                                </button>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    )}
 
-                <ClassScheduleTimeline
-                  key={selectedCatalogTerm}
-                  savedClasses={activeTermClasses}
-                  termLabel={activeTermMeta.termDesc}
-                  parseRoomFloor={selectedSchoolData.parseRoomFloor}
-                  onLocateClass={(cls) =>
-                    handleLocateItem(
-                      cls.lng,
-                      cls.lat,
-                      `${cls.course} - ${cls.building}`,
-                      cls.building
-                    )
-                  }
-                  onRemoveClass={handleRemoveClass}
-                />
+                    {selectedSchool.catalog?.manualEntry && showManualClassForm && (
+                      <form
+                        onSubmit={handleAddClass}
+                        className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 pt-2 border-t border-gray-100"
+                      >
+                        <input
+                          type="text"
+                          placeholder="Course (e.g. COSC 481)"
+                          value={newClassForm.course}
+                          onChange={(e) =>
+                            setNewClassForm({ ...newClassForm, course: e.target.value })
+                          }
+                          required
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        />
+                        <select
+                          value={newClassForm.building}
+                          onChange={(e) => {
+                            const nextBuilding = e.target.value;
+                            const isSpecial =
+                              nextBuilding === "Online" || nextBuilding === "TBA";
+                            setNewClassForm({
+                              ...newClassForm,
+                              building: nextBuilding,
+                              room: isSpecial ? "" : newClassForm.room,
+                            });
+                          }}
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        >
+                          {selectedSchoolData.academicBuildings.map((b) => (
+                            <option key={b.id} value={b.name}>
+                              {b.name}
+                            </option>
+                          ))}
+                          <option value="Online">Online (No Physical Building)</option>
+                          <option value="TBA">TBA (Location Pending)</option>
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Room (optional, e.g. 503)"
+                          value={newClassForm.room}
+                          disabled={
+                            newClassForm.building === "Online" ||
+                            newClassForm.building === "TBA"
+                          }
+                          onChange={(e) =>
+                            setNewClassForm({ ...newClassForm, room: e.target.value })
+                          }
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Days/Time"
+                          value={newClassForm.time}
+                          onChange={(e) =>
+                            setNewClassForm({ ...newClassForm, time: e.target.value })
+                          }
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center justify-center space-x-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add</span>
+                        </button>
+                      </form>
+                    )}
+
+                    <ClassScheduleTimeline
+                      key={selectedCatalogTerm}
+                      savedClasses={activeTermClasses}
+                      termLabel={activeTermMeta.termDesc}
+                      parseRoomFloor={selectedSchoolData.parseRoomFloor}
+                      emptyStateMessage={emptyClassScheduleMessage}
+                      onLocateClass={(cls) =>
+                        handleLocateItem(
+                          cls.lng,
+                          cls.lat,
+                          `${cls.course} - ${cls.building}`,
+                          cls.building
+                        )
+                      }
+                      onRemoveClass={handleRemoveClass}
+                    />
+                  </>
+                )}
               </div>
 
               {selectedSchoolData.academicBuildings.length > 0 && (
@@ -3195,6 +3269,30 @@ export default function App() {
                     })}
                   </div>
                 </div>
+
+                {activeAttractions.some((attr) => attr.sourceUrl) && (
+                  <div
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                    aria-label="Official attraction sources"
+                  >
+                    <span className="font-semibold text-gray-600">
+                      Official sources:
+                    </span>
+                    {activeAttractions
+                      .filter((attr) => attr.sourceUrl)
+                      .map((attr) => (
+                        <a
+                          key={attr.id}
+                          href={attr.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-emu-green hover:underline"
+                        >
+                          {attr.name}
+                        </a>
+                      ))}
+                  </div>
+                )}
 
                 {activeAttractions.map((attr) => {
                   const isSelected = selectedAttractionId === attr.id;
@@ -3288,6 +3386,16 @@ export default function App() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-700 my-2 leading-relaxed">{poi.desc}</p>
+                  {poi.sourceUrl && (
+                    <a
+                      href={poi.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-emu-green hover:underline"
+                    >
+                      Official details
+                    </a>
+                  )}
                   <div className="flex justify-end pt-2 border-t border-gray-100">
                     <button
                       onClick={() =>
@@ -3935,7 +4043,6 @@ export default function App() {
   );
 }
 ````
-
 ---
 
 ## `my-react-app/frontend_map/src/components/ClassScheduleTimeline.jsx` (757 lines)
@@ -4790,6 +4897,132 @@ export default function BuildingFloorWidget({ building, room, parseRoomFloor }) 
       </div>
     </div>
   );
+}
+````
+
+---
+
+## `my-react-app/frontend_map/src/components/ClassRoutes.jsx` (44 lines)
+
+````jsx
+import React, { useMemo, useState } from "react";
+import { ArrowLeft, Navigation, Footprints, Car } from "lucide-react";
+import { DAYS, buildTimelineSchedule } from "./ClassScheduleTimeline";
+
+import ClassLocationMap from "./ClassLocationMap";
+
+const clock = n => `${Math.floor(n / 60) % 12 || 12}:${String(n % 60).padStart(2, "0")} ${n < 720 ? "AM" : "PM"}`;
+const campus = b => !b.isOnline && b.building && !/^(TBA|Online|Unknown|Asynchronous)$/i.test(b.building.trim());
+const same = (a,b) => a.building.trim().toLowerCase() === b.building.trim().toLowerCase();
+function point(b) {
+  const c = b.cls;
+  if (String(c.building).toLowerCase() !== b.building.toLowerCase() || c.lat == null || c.lng == null || c.lat === "" || c.lng === "") return null;
+  const lat = Number(c.lat), lng = Number(c.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180 && (lat || lng) ? [lat,lng] : null;
+}
+function estimate(a,b,mode) {
+  if (!campus(a) || !campus(b)) return null;
+  if (same(a,b)) return { minutes: 0, miles: 0 };
+  const p=point(a), q=point(b); if (!p || !q) return null;
+  const rad=x=>x*Math.PI/180;
+  const h=Math.sin(rad(q[0]-p[0])/2)**2+Math.cos(rad(p[0]))*Math.cos(rad(q[0]))*Math.sin(rad(q[1]-p[1])/2)**2;
+  const miles=3958.8*2*Math.asin(Math.sqrt(Math.min(1,h)))*(mode==='walking'?1.25:1.5);
+  return { miles, minutes: Math.ceil(miles/(mode==='walking'?3:15)*60) };
+}
+function maps(a,b,mode) {
+  const location=x=>point(x)?.join(',') || `${x.building}, Eastern Michigan University, Ypsilanti, MI`;
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(location(a))}&destination=${encodeURIComponent(location(b))}&travelmode=${mode}`;
+}
+export default function ClassRoutes({savedClasses,termLabel,onBack}) {
+  const {blocksByDay,unscheduled}=useMemo(()=>buildTimelineSchedule(savedClasses),[savedClasses]);
+  const [day,setDay]=useState(()=>DAYS.find(d=>blocksByDay[d.code]?.length)?.code || 'M');
+  const [mode,setMode]=useState('walking');
+  const blocks=[...(blocksByDay[day]||[])].sort((a,b)=>a.startMin-b.startMin||a.endMin-b.endMin);
+  return <section aria-label="Class Routes" className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-extrabold text-emu-dark text-lg">Class Routes</h3><p className="text-xs text-gray-600">{termLabel} · Your saved class schedule</p></div><button type="button" onClick={onBack} className="flex items-center gap-1 text-xs font-bold text-emu-green"><ArrowLeft className="w-4 h-4"/> Back to schedule</button></div>
+    <div className="flex flex-wrap gap-2" aria-label="Day">{DAYS.map(d=><button type="button" key={d.code} aria-pressed={day===d.code} onClick={()=>setDay(d.code)} className={`px-3 py-2 rounded-lg text-xs font-bold ${day===d.code?'bg-emu-green text-white':'bg-gray-100 text-gray-700'}`}>{d.short}</button>)}</div>
+    <div className="flex gap-2">{[['walking',Footprints,'Walk'],['driving',Car,'Drive']].map(([value,Icon,label])=><button type="button" key={value} aria-pressed={mode===value} onClick={()=>setMode(value)} className={`flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold ${mode===value?'bg-emu-green text-white':'bg-gray-100 text-gray-700'}`}><Icon className="w-4 h-4"/>{label}</button>)}</div>
+    <p className="text-xs text-gray-600">Approximate outdoor estimates use straight-line distance, an assumed detour factor and travel speed. No road or pedestrian routing is calculated. Indoor travel and parking are excluded.</p>
+    <ClassLocationMap locations={blocks.filter(campus).map(b=>({key:b.key, name:b.building, course:b.course, point:point(b)})).filter(b=>b.point)} />
+    {!blocks.length && <p className="text-sm text-gray-600">No timed classes on this day.</p>}
+    {blocks.map((b,i)=>{const next=blocks[i+1];const e=next?estimate(b,next,mode):null;const gap=next?next.startMin-b.endMin:0;return <div key={b.key} className="space-y-2"><div className="rounded-lg bg-emu-light p-3"><div className="font-bold text-emu-dark">{b.course}</div><div className="text-xs text-gray-700">{b.building}{b.room?` · ${b.room}`:''} · {clock(b.startMin)} – {clock(b.endMin)}</div></div>{next&&<div className="border border-green-200 rounded-lg p-3 space-y-2"><div className="text-xs font-bold text-emu-dark">To {next.course} · {next.building}</div><div className="text-sm">{e?`${e.minutes} min · ${e.miles.toFixed(2)} mi`:'Travel estimate unavailable'}{e&&same(b,next)?' · Same building (outdoor only)':e?' · Approximate':''}</div><div className={`text-xs font-bold ${gap<0||(e&&gap<e.minutes)?'text-red-700':'text-gray-700'}`}>{gap<0?`Classes overlap by ${-gap} minutes`:e?gap<e.minutes?`Potential late arrival: ${e.minutes-gap} min`:`${gap-e.minutes} min to spare (outdoor estimate)`:`${gap} min between classes`}</div>{campus(b)&&campus(next)&&!same(b,next)&&<a href={maps(b,next,mode)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-emu-green"><Navigation className="w-4 h-4"/> View directions in Google Maps</a>}</div>}</div>})}
+    {!!unscheduled?.length&&<p className="text-xs text-gray-600">{unscheduled.length} unscheduled or TBA class(es) excluded from timed routes.</p>}
+  </section>;
+}
+````
+
+---
+
+## `my-react-app/frontend_map/src/components/ClassLocationMap.jsx` (42 lines)
+
+````jsx
+import React, {useEffect, useRef, useState} from 'react';
+import {loadMaps, googleConfigured} from './googleRouting.mjs';
+export default function ClassLocationMap({locations}) {
+  const host=useRef(null);
+  const [enabled,setEnabled]=useState(false);
+  const [status,setStatus]=useState('');
+  const signature=JSON.stringify(locations);
+  useEffect(()=>{
+    if(!enabled || !googleConfigured || !host.current) return;
+    let active=true, markers=[];
+    const points=JSON.parse(signature);
+    if(!points.length){setStatus('No known building coordinates for this day.');return;}
+    setStatus('Loading map…');
+    (async()=>{
+      try {
+        await loadMaps();
+        if(!active)return;
+        const maps=globalThis.google.maps;
+        const position=p=>({lat:p.point[0],lng:p.point[1]});
+        const map=new maps.Map(host.current,{center:position(points[0]),zoom:16,mapTypeControl:false,streetViewControl:false});
+        const bounds=new maps.LatLngBounds();
+        const unique=new Map();
+        points.forEach(p=>{const k=p.point.join(',');if(!unique.has(k))unique.set(k,{...p,courses:[]});unique.get(k).courses.push(p.course);});
+        for(const p of unique.values()){
+          const pos=position(p);bounds.extend(pos);
+          markers.push(new maps.Marker({map,position:pos,title:`${p.name}: ${p.courses.join(', ')}`}));
+        }
+        if(unique.size>1)map.fitBounds(bounds,40);
+        setStatus('');
+      }catch{if(active)setStatus('Google Map unavailable. Estimates and directions links still work.');}
+    })();
+    return ()=>{active=false;markers.forEach(m=>m.setMap(null));};
+  },[enabled,signature]);
+  return <div className="rounded-lg border border-green-200 p-3 space-y-2">
+    <div className="flex items-center justify-between gap-2"><h4 className="text-xs font-bold text-emu-dark">Class locations</h4><button type="button" disabled={!googleConfigured || !locations.length} onClick={()=>setEnabled(v=>!v)} className="text-xs font-bold text-emu-green disabled:opacity-50">{enabled?'Hide map':'Show Google Map'}</button></div>
+    {!googleConfigured&&<p className="text-xs text-gray-600">Map key not configured. Estimates and directions links remain available.</p>}
+    {!locations.length&&<p className="text-xs text-gray-600">No known building coordinates for this day.</p>}
+    {enabled&&locations.length>0&&<div ref={host} className="w-full rounded-lg" style={{height:260}} aria-label="Google Map of class building locations"/>}
+    {enabled&&status&&<p role="status" className="text-xs text-gray-600">{status}</p>}
+    <p className="text-xs text-gray-600">Building pins only; use the directions links for mapped routes.</p>
+  </div>;
+}
+````
+
+---
+
+## `my-react-app/frontend_map/src/components/googleRouting.mjs` (19 lines)
+
+````javascript
+const key = import.meta.env?.VITE_GOOGLE_MAPS_API_KEY?.trim();
+export const googleConfigured = Boolean(key);
+let loading;
+export function loadMaps() {
+  if (!key) return Promise.reject(new Error("Missing Google Maps key"));
+  if (globalThis.google?.maps?.importLibrary) return Promise.resolve();
+  if (!loading) loading = new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    const callback="__emuClassRoutesReady";
+    const finish=(error)=>{clearTimeout(timer);delete globalThis[callback];if(error){script.remove();reject(error);}else resolve();};
+    const timer=setTimeout(()=>finish(new Error("Google Maps load timeout")),20000);
+    globalThis[callback]=()=>finish();
+    script.onerror=()=>finish(new Error("Google Maps failed to load"));
+    script.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&callback=${callback}`;
+    script.async=true;
+    document.head.append(script);
+  }).catch(error=>{loading=undefined;throw error;});
+  return loading;
 }
 ````
 

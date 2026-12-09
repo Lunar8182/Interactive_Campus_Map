@@ -61,6 +61,7 @@ import {
   Navigation,
 } from "lucide-react";
 import ClassScheduleTimeline from "./components/ClassScheduleTimeline";
+import ClassRoutes from "./components/ClassRoutes";
 import { SCHOOL_DATA, SCHOOLS } from "./data";
 import "./App.css";
 
@@ -348,6 +349,7 @@ export default function App() {
 
   const [catalogIndexBySchool, setCatalogIndexBySchool] = useState({});
   const [selectedCatalogTerm, setSelectedCatalogTerm] = useState("202710");
+  const [showClassRoutes, setShowClassRoutes] = useState(false);
   const [catalogBySchool, setCatalogBySchool] = useState({});
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
@@ -1147,6 +1149,7 @@ export default function App() {
     setSelectedEventModal(null);
     setClassSearchQuery("");
     setShowManualClassForm(false);
+    setShowClassRoutes(false);
     setEvents([]);
     setRequests([]);
     setChatMessages([]);
@@ -2321,6 +2324,17 @@ export default function App() {
                   <h3 className="text-sm font-extrabold text-emu-dark">
                     My {selectedSchool.shortName} Class Schedule (+15 XP per class)
                   </h3>
+                  {selectedSchoolId === "emu" && (
+                    <button
+                      type="button"
+                      aria-pressed={showClassRoutes}
+                      onClick={() => setShowClassRoutes((prev) => !prev)}
+                      className="ml-auto px-3 py-2 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center gap-1"
+                    >
+                      <Navigation className="w-4 h-4" />
+                      {showClassRoutes ? "Class Schedule" : "Class Routes"}
+                    </button>
+                  )}
                   <div className="flex items-center gap-3">
                     <div
                       className="inline-flex bg-gray-100 p-0.5 rounded-lg border border-gray-200"
@@ -2348,7 +2362,7 @@ export default function App() {
                         );
                       })}
                     </div>
-                    {selectedSchool.catalog?.manualEntry && (
+                    {selectedSchool.catalog?.manualEntry && !showClassRoutes && (
                       <button
                         type="button"
                         onClick={() => setShowManualClassForm((prev) => !prev)}
@@ -2360,233 +2374,244 @@ export default function App() {
                   </div>
                 </div>
 
-                {canSearchCatalog && (
-                  <div className="mb-3">
-                    <input
-                      type="text"
-                      placeholder={`Search ${activeTermMeta.termDesc} classes (e.g. COSC 411, CRN, title)...`}
-                      value={classSearchQuery}
-                      onChange={(e) => setClassSearchQuery(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    />
-                  </div>
-                )}
+                {showClassRoutes ? (
+                  <ClassRoutes
+                    key={selectedCatalogTerm}
+                    savedClasses={activeTermClasses}
+                    termLabel={activeTermMeta.termDesc}
+                    onBack={() => setShowClassRoutes(false)}
+                  />
+                ) : (
+                  <>
+                    {canSearchCatalog && (
+                      <div className="mb-3">
+                        <input
+                          type="text"
+                          placeholder={`Search ${activeTermMeta.termDesc} classes (e.g. COSC 411, CRN, title)...`}
+                          value={classSearchQuery}
+                          onChange={(e) => setClassSearchQuery(e.target.value)}
+                          className="w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        />
+                      </div>
+                    )}
 
-                {catalogLoading && (
-                  <p className="text-xs text-gray-500 mb-2">
-                    Loading {selectedSchool.shortName} class catalog...
-                  </p>
-                )}
-                {catalogError && (
-                  <p className="text-xs text-red-600 mb-2">{catalogError}</p>
-                )}
-                {!canSearchCatalog && (
-                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
-                    In-app {selectedSchool.shortName} course search is not configured.
-                    {catalogResources.length > 0
-                      ? " Use the official resources below to browse courses."
-                      : " An authorized data source is needed before course information can be imported."}
-                  </p>
-                )}
+                    {catalogLoading && (
+                      <p className="text-xs text-gray-500 mb-2">
+                        Loading {selectedSchool.shortName} class catalog...
+                      </p>
+                    )}
+                    {catalogError && (
+                      <p className="text-xs text-red-600 mb-2">{catalogError}</p>
+                    )}
+                    {!canSearchCatalog && (
+                      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
+                        In-app {selectedSchool.shortName} course search is not configured.
+                        {catalogResources.length > 0
+                          ? " Use the official resources below to browse courses."
+                          : " An authorized data source is needed before course information can be imported."}
+                      </p>
+                    )}
 
-                {catalogResources.length > 0 && (
-                  <div className="mb-3 grid gap-2 sm:grid-cols-2">
-                    {catalogResources.map((resource) => (
-                      <a
-                        key={resource.url}
-                        href={resource.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-lg border border-gray-200 bg-gray-50 p-3 hover:border-green-300 hover:bg-green-50"
-                      >
-                        <span className="block text-xs font-bold text-emu-dark">
-                          {resource.label}
-                        </span>
-                        <span className="mt-1 block text-[11px] text-gray-600">
-                          {resource.description}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                )}
-
-                {canSearchCatalog &&
-                  classSearchQuery.trim().length >= 2 &&
-                  !catalogLoading && (
-                  <div className="max-h-60 overflow-y-auto emu-scrollbar border border-gray-200 rounded-lg divide-y divide-gray-100 mb-3">
-                    {(() => {
-                      const rawQ = classSearchQuery.trim().toLowerCase();
-                      const compactQ = rawQ.replace(/\s+/g, "");
-                      const sections = schoolCatalog[selectedCatalogTerm] || [];
-                      const matches = sections
-                        .filter((sec) => {
-                          const idCompact = sec.classId.toLowerCase().replace(/\s+/g, "");
-                          return (
-                            idCompact.includes(compactQ) ||
-                            sec.classId.toLowerCase().includes(rawQ) ||
-                            sec.crn.includes(rawQ) ||
-                            sec.title.toLowerCase().includes(rawQ) ||
-                            sec.meetings.some((m) =>
-                              (m.canonicalBuilding || "").toLowerCase().includes(rawQ)
-                            )
-                          );
-                        })
-                        .slice(0, 20);
-
-                      if (matches.length === 0) {
-                        return (
-                          <p className="text-xs text-gray-400 p-3 text-center">
-                            No matching classes found in this term.
-                          </p>
-                        );
-                      }
-
-                      return matches.map((sec) => {
-                        const primary =
-                          sec.meetings.find((m) => m.locationType === "campus") ||
-                          sec.meetings[0];
-                        return (
-                          <div
-                            key={sec.crn}
-                            className="flex items-center justify-between gap-2 p-2.5 hover:bg-gray-50 text-xs"
+                    {catalogResources.length > 0 && (
+                      <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                        {catalogResources.map((resource) => (
+                          <a
+                            key={resource.url}
+                            href={resource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-lg border border-gray-200 bg-gray-50 p-3 hover:border-green-300 hover:bg-green-50"
                           >
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-bold text-emu-dark">
-                                  {sec.classId}-{sec.section}
-                                </span>
-                                <span className="text-[10px] text-gray-400">
-                                  CRN {sec.crn}
-                                </span>
-                                {sec.status &&
-                                  sec.status.toLowerCase() !== "open" && (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">
-                                      {sec.status}
-                                    </span>
-                                  )}
-                                {sec.isOnline ? (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
-                                    Online
-                                  </span>
-                                ) : sec.isTba ? (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
-                                    TBA
-                                  </span>
-                                ) : sec.locationType === "off-campus" ? (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
-                                    Off-Campus
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-emu-dark">
-                                    {primary?.canonicalBuilding}
-                                    {primary?.room ? ` ${primary.room}` : ""}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-gray-700 truncate">{sec.title}</p>
-                              <p className="text-[11px] text-gray-500">
-                                {sec.meetings.map((m) => m.timeDisplay).join(" • ")}
+                            <span className="block text-xs font-bold text-emu-dark">
+                              {resource.label}
+                            </span>
+                            <span className="mt-1 block text-[11px] text-gray-600">
+                              {resource.description}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
+                    {canSearchCatalog &&
+                      classSearchQuery.trim().length >= 2 &&
+                      !catalogLoading && (
+                      <div className="max-h-60 overflow-y-auto emu-scrollbar border border-gray-200 rounded-lg divide-y divide-gray-100 mb-3">
+                        {(() => {
+                          const rawQ = classSearchQuery.trim().toLowerCase();
+                          const compactQ = rawQ.replace(/\s+/g, "");
+                          const sections = schoolCatalog[selectedCatalogTerm] || [];
+                          const matches = sections
+                            .filter((sec) => {
+                              const idCompact = sec.classId.toLowerCase().replace(/\s+/g, "");
+                              return (
+                                idCompact.includes(compactQ) ||
+                                sec.classId.toLowerCase().includes(rawQ) ||
+                                sec.crn.includes(rawQ) ||
+                                sec.title.toLowerCase().includes(rawQ) ||
+                                sec.meetings.some((m) =>
+                                  (m.canonicalBuilding || "").toLowerCase().includes(rawQ)
+                                )
+                              );
+                            })
+                            .slice(0, 20);
+
+                          if (matches.length === 0) {
+                            return (
+                              <p className="text-xs text-gray-400 p-3 text-center">
+                                No matching classes found in this term.
                               </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleAddCatalogSection(sec)}
-                              className="shrink-0 px-2.5 py-1 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg"
-                            >
-                              Add
-                            </button>
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
-                )}
+                            );
+                          }
 
-                {selectedSchool.catalog?.manualEntry && showManualClassForm && (
-                  <form
-                    onSubmit={handleAddClass}
-                    className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 pt-2 border-t border-gray-100"
-                  >
-                    <input
-                      type="text"
-                      placeholder="Course (e.g. COSC 481)"
-                      value={newClassForm.course}
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, course: e.target.value })
-                      }
-                      required
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    />
-                    <select
-                      value={newClassForm.building}
-                      onChange={(e) => {
-                        const nextBuilding = e.target.value;
-                        const isSpecial =
-                          nextBuilding === "Online" || nextBuilding === "TBA";
-                        setNewClassForm({
-                          ...newClassForm,
-                          building: nextBuilding,
-                          room: isSpecial ? "" : newClassForm.room,
-                        });
-                      }}
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    >
-                      {selectedSchoolData.academicBuildings.map((b) => (
-                        <option key={b.id} value={b.name}>
-                          {b.name}
-                        </option>
-                      ))}
-                      <option value="Online">Online (No Physical Building)</option>
-                      <option value="TBA">TBA (Location Pending)</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Room (optional, e.g. 503)"
-                      value={newClassForm.room}
-                      disabled={
-                        newClassForm.building === "Online" ||
-                        newClassForm.building === "TBA"
-                      }
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, room: e.target.value })
-                      }
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none disabled:bg-gray-100 disabled:text-gray-400"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Days/Time"
-                      value={newClassForm.time}
-                      onChange={(e) =>
-                        setNewClassForm({ ...newClassForm, time: e.target.value })
-                      }
-                      className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center justify-center space-x-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add</span>
-                    </button>
-                  </form>
-                )}
+                          return matches.map((sec) => {
+                            const primary =
+                              sec.meetings.find((m) => m.locationType === "campus") ||
+                              sec.meetings[0];
+                            return (
+                              <div
+                                key={sec.crn}
+                                className="flex items-center justify-between gap-2 p-2.5 hover:bg-gray-50 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-bold text-emu-dark">
+                                      {sec.classId}-{sec.section}
+                                    </span>
+                                    <span className="text-[10px] text-gray-400">
+                                      CRN {sec.crn}
+                                    </span>
+                                    {sec.status &&
+                                      sec.status.toLowerCase() !== "open" && (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">
+                                          {sec.status}
+                                        </span>
+                                      )}
+                                    {sec.isOnline ? (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
+                                        Online
+                                      </span>
+                                    ) : sec.isTba ? (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                                        TBA
+                                      </span>
+                                    ) : sec.locationType === "off-campus" ? (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
+                                        Off-Campus
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-emu-dark">
+                                        {primary?.canonicalBuilding}
+                                        {primary?.room ? ` ${primary.room}` : ""}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-gray-700 truncate">{sec.title}</p>
+                                  <p className="text-[11px] text-gray-500">
+                                    {sec.meetings.map((m) => m.timeDisplay).join(" • ")}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddCatalogSection(sec)}
+                                  className="shrink-0 px-2.5 py-1 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg"
+                                >
+                                  Add
+                                </button>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    )}
 
-                <ClassScheduleTimeline
-                  key={selectedCatalogTerm}
-                  savedClasses={activeTermClasses}
-                  termLabel={activeTermMeta.termDesc}
-                  parseRoomFloor={selectedSchoolData.parseRoomFloor}
-                  emptyStateMessage={emptyClassScheduleMessage}
-                  onLocateClass={(cls) =>
-                    handleLocateItem(
-                      cls.lng,
-                      cls.lat,
-                      `${cls.course} - ${cls.building}`,
-                      cls.building
-                    )
-                  }
-                  onRemoveClass={handleRemoveClass}
-                />
+                    {selectedSchool.catalog?.manualEntry && showManualClassForm && (
+                      <form
+                        onSubmit={handleAddClass}
+                        className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 pt-2 border-t border-gray-100"
+                      >
+                        <input
+                          type="text"
+                          placeholder="Course (e.g. COSC 481)"
+                          value={newClassForm.course}
+                          onChange={(e) =>
+                            setNewClassForm({ ...newClassForm, course: e.target.value })
+                          }
+                          required
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        />
+                        <select
+                          value={newClassForm.building}
+                          onChange={(e) => {
+                            const nextBuilding = e.target.value;
+                            const isSpecial =
+                              nextBuilding === "Online" || nextBuilding === "TBA";
+                            setNewClassForm({
+                              ...newClassForm,
+                              building: nextBuilding,
+                              room: isSpecial ? "" : newClassForm.room,
+                            });
+                          }}
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        >
+                          {selectedSchoolData.academicBuildings.map((b) => (
+                            <option key={b.id} value={b.name}>
+                              {b.name}
+                            </option>
+                          ))}
+                          <option value="Online">Online (No Physical Building)</option>
+                          <option value="TBA">TBA (Location Pending)</option>
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Room (optional, e.g. 503)"
+                          value={newClassForm.room}
+                          disabled={
+                            newClassForm.building === "Online" ||
+                            newClassForm.building === "TBA"
+                          }
+                          onChange={(e) =>
+                            setNewClassForm({ ...newClassForm, room: e.target.value })
+                          }
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Days/Time"
+                          value={newClassForm.time}
+                          onChange={(e) =>
+                            setNewClassForm({ ...newClassForm, time: e.target.value })
+                          }
+                          className="px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emu-green outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 bg-emu-green hover:bg-emu-dark text-white text-xs font-bold rounded-lg flex items-center justify-center space-x-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add</span>
+                        </button>
+                      </form>
+                    )}
+
+                    <ClassScheduleTimeline
+                      key={selectedCatalogTerm}
+                      savedClasses={activeTermClasses}
+                      termLabel={activeTermMeta.termDesc}
+                      parseRoomFloor={selectedSchoolData.parseRoomFloor}
+                      emptyStateMessage={emptyClassScheduleMessage}
+                      onLocateClass={(cls) =>
+                        handleLocateItem(
+                          cls.lng,
+                          cls.lat,
+                          `${cls.course} - ${cls.building}`,
+                          cls.building
+                        )
+                      }
+                      onRemoveClass={handleRemoveClass}
+                    />
+                  </>
+                )}
               </div>
 
               {selectedSchoolData.academicBuildings.length > 0 && (

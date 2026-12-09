@@ -98,7 +98,19 @@ If you want to enter a class or custom meeting time manually:
   3. If the class is in a campus building with a room number, a **Building Floor Diagram** appears on the right of the detail bar—highlighting the exact floor your room is on (for example, Floor `5` highlighted in bright green inside a 7-floor stack for `Pray-Harrold 503`).
   4. Click **Locate on Map** to fly the map straight to that building, or **Remove** to delete the class from that semester.
 
-### E. Browsing Academic Buildings
+### E. Planning Class-to-Class Routes (`Class Routes` — EMU)
+When viewing **Eastern Michigan University**, you can check whether the break between back-to-back classes gives you enough time to walk or drive between campus buildings:
+1. Open the **Classes** tab and select your academic term (for example, **Fall 2026** or **Winter 2027**).
+2. Click the green **Class Routes** button in the schedule header to switch from the schedule grid to **Class Routes** (the semester switcher stays visible so you can inspect either term).
+3. Choose a weekday (`Mon`–`Sun`) and select **Walk** or **Drive**.
+4. Review each consecutive class transition card:
+   - Shows estimated outdoor travel minutes and miles alongside whether you have spare time (`min to spare (outdoor estimate)`), a **Potential late arrival** warning, or **Classes overlap**.
+   - Same-building transitions report `0 min · 0.00 mi · Same building (outdoor only)` (indoor room-to-room time is excluded).
+   - Asynchronous online and `TBA` classes are excluded from timed transitions, and transitions involving online or unresolved locations show `Travel estimate unavailable`.
+5. Optionally expand **Show Google Map** in the **Class locations** box to preview known building pins (when configured), or click **View directions in Google Maps** between distinct physical buildings to open turn-by-turn directions in a new tab.
+6. Click **Back to schedule** (or **Class Schedule**) to return to class search, manual entry, and the weekly timeline.
+
+### F. Browsing Academic Buildings
 Below your schedule (when viewing EMU), you can scroll through featured **Academic Building** cards (such as Pray-Harrold, Sill Hall, Strong Hall, Mark Jefferson Science Complex, and Owen Building) to see their building codes, departments, room ranges, and click **Locate**.
 
 ---

@@ -109,7 +109,7 @@ The application follows a **Split-Pane Spatial Workspace** paired with a **Regis
   - Swoop Campus Guide shall cycle school-specific tips on click and support Web Speech voice synthesis toggled either on the widget or in Portal Settings.
   - The **Destroy** header button shall play a non-destructive 2.8-second meteorite and screen-shake animation.
 - **FR-11 Class-to-Class Travel Planning (EMU):**
-  - When viewing EMU's class schedule, the system shall allow toggling into **Class Routes**, reusing the active term's saved schedule, displaying timed meetings by selected weekday (`M`–`SU`), and switching between **Walk** and **Drive** modes.
+  - When viewing EMU's class schedule, the system shall allow toggling into **Class Routes**, reusing the active term's saved schedule, displaying timed meetings by selected weekday (`Mon`–`Sun`, Banner codes `M`/`T`/`W`/`R`/`F`/`S`/`U`), and switching between **Walk** and **Drive** modes.
   - The system shall estimate outdoor travel distance and time between consecutive physical meetings, flag negative intervals as overlaps, flag insufficient gaps as potential late arrivals, show unavailable estimates when a location is online or lacks resolved coordinates, and show zero outdoor minutes for same-building transitions.
   - The system shall optionally display known building coordinates on a lazily loaded Google Map (`Show Google Map`) and provide external Google Maps directions links for distinct physical buildings while retaining all schedule analysis if the map key is unconfigured or map loading fails.
 

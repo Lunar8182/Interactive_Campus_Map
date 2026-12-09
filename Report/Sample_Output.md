@@ -1,6 +1,6 @@
 # Interactive Campus Map — Sample Output
 
-This document presents verified outputs observed from the repository's unit tests, JavaScript syntax checks, building floor parser, and EMU course catalog dataset, alongside representative Firestore document structures and UI workflow states derived from the application source. *(Note: Per the implementation plan, Vite dev/build was not run in this environment.)*
+This document presents verified outputs observed from the repository's unit tests, JavaScript syntax checks, `oxlint` linter, Vite production build, building floor parser, and EMU course catalog dataset, alongside representative Firestore document structures, UI workflow states, and illustrative Class Routes scenarios derived from the application source.
 
 ---
 
@@ -35,11 +35,30 @@ Observed output:
 
 ---
 
-## 2. JavaScript Syntax Check Output
+## 2. JavaScript Syntax Check, Linter & Vite Build Output
 
 Command executed across `src/data/*.js`, `src/data/emu/*.js`, `src/data/umich/*.js`, `vite.config.js`, and `scripts/fetch-emu-classes.mjs`:
 ```text
 All JS syntax checks passed
+```
+
+Observed `node --check` verification on `googleRouting.mjs`:
+```bash
+node --check my-react-app/frontend_map/src/components/googleRouting.mjs
+```
+Exited with code `0`.
+
+Observed `oxlint` and `vite build` output on `mark_branch` (`npm --prefix my-react-app/frontend_map run lint` and `build`):
+```text
+Found 14 warnings and 0 errors.
+Finished in 271ms on 23 files with 104 rules using 16 threads.
+
+vite v8.3.4 building client environment for production...
+✓ 2120 modules transformed.
+dist/index.html                   1.15 kB │ gzip:   0.62 kB
+dist/assets/index-B0YbzpUx.css    3.21 kB │ gzip:   1.12 kB
+dist/assets/index-B98YoqvK.js   920.95 kB │ gzip: 276.18 kB
+✓ built in 1.69s
 ```
 
 ---
@@ -199,3 +218,24 @@ In `BuildingFloorWidget.jsx`, `Pray-Harrold 503` renders a 7-floor vertical stac
 2. **Adding `COSC 311` (CRN `11175`):** Schedule timeline places two blocks (`Mon` and `Wed`, `1:00 PM – 2:50 PM`), XP rises from `65` to `80` (`+15 XP`), and Swoop says `"Added COSC 311 (Pray-Harrold 520)! +15 XP!"`.
 3. **Selecting the `COSC 311` Block & Clicking `Locate on Map`:** Detail drawer displays `Pray-Harrold 520 • MW 1:00 PM - 2:50 PM`, `BuildingFloorWidget` highlights Floor `5` of `7`, and ArcGIS `MapView` flies to `Pray-Harrold` (`[-83.6223, 42.2494]`, zoom `18`) and opens its popup.
 4. **RSVPing to an Event & Approving a Request:** Clicking **Attend?** on `EMU Game Day Tailgate` awards `+25 XP` (pushing `80 + 25 = 105` -> rolls over to `LVL 6` with `5 XP`, triggering toast `"🎉 Level Up! You are now Level 6!"`), and approving a request in `REQUESTS` awards `+30 XP` and moves the event into `Events`.
+
+---
+
+## 6. Class Routes Travel Estimation Outputs (Illustrative / Pending Live Browser Verification)
+
+The scenarios below are **code-derived expected outputs** from [ClassRoutes.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassRoutes.jsx) and [ClassLocationMap.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassLocationMap.jsx), not live browser or Google Maps API observations.
+
+| Scenario | Expected Output |
+| :--- | :--- |
+| `10:00–11:50` and `11:00–12:50` meetings | `Classes overlap by 50 minutes` |
+| `10`-minute gap, estimated `6`-minute travel | `4 min to spare (outdoor estimate)` |
+| `5`-minute gap, estimated `8`-minute travel | `Potential late arrival: 3 min` |
+| Same physical building transition | `0 min · 0.00 mi · Same building (outdoor only)` |
+| Missing coordinates or online meeting | `Travel estimate unavailable` |
+| Weekday with no timed meetings | `No timed classes on this day.` |
+| `VITE_GOOGLE_MAPS_API_KEY` not configured | `Map key not configured. Estimates and directions links remain available.` |
+
+**Pending Live Browser & Integration Checks:**
+- Interactive verification of semester/school switching while Class Routes is toggled open.
+- Live Google Maps JavaScript API rendering, marker deduplication, and restricted-key/billing error states in a browser with `VITE_GOOGLE_MAPS_API_KEY` configured.
+- External `/maps/dir/?api=1` directions links, mobile split-pane layout, and regression verification alongside ArcGIS, Firestore persistence, and XP behavior.

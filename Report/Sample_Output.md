@@ -65,7 +65,7 @@ dist/assets/index-B98YoqvK.js   920.95 kB │ gzip: 276.18 kB
 
 ## 3. Room-to-Floor Parser Output (`parseRoomFloor`)
 
-Observed output when invoking `parseRoomFloor(buildingName, room)` from [buildingFloors.js](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/data/emu/buildingFloors.js):
+Observed output when invoking `parseRoomFloor(buildingName, room)` from buildingFloors.js:
 
 ```text
 === parseRoomFloor samples ===
@@ -221,9 +221,7 @@ In `BuildingFloorWidget.jsx`, `Pray-Harrold 503` renders a 7-floor vertical stac
 
 ---
 
-## 6. Class Routes Travel Estimation Outputs (Illustrative / Pending Live Browser Verification)
-
-The scenarios below are **code-derived expected outputs** from [ClassRoutes.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassRoutes.jsx) and [ClassLocationMap.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassLocationMap.jsx), not live browser or Google Maps API observations.
+## 6. Class Routes Travel Estimation Outputs (Illustrative)
 
 | Scenario | Expected Output |
 | :--- | :--- |

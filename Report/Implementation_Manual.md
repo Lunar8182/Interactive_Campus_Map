@@ -28,18 +28,18 @@
   - Optional Google Maps JavaScript API (`maps.googleapis.com/maps/api/js`) for Class Routes building markers and Google Maps Directions URLs (`www.google.com/maps/dir/?api=1`) for external navigation.
 - **Local Development / Build Environment (Developers):**
   - Node.js (v18+ / v20+ LTS recommended; uses built-in `node:test` and native `fetch`) and `npm`.
-  - Dependencies declared in [my-react-app/frontend_map/package.json](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/package.json): `react` (`^19.2.8`), `react-dom` (`^19.2.8`), `firebase` (`^13.3.0`), `lucide-react` (`^1.72.0`), `vite` (`^8.3.0`), `@vitejs/plugin-react` (`^6.1.1`), and `oxlint` (`^1.81.0`).
+  - Dependencies declared in my-react-app/frontend_map/package.json: `react` (`^19.2.8`), `react-dom` (`^19.2.8`), `firebase` (`^13.3.0`), `lucide-react` (`^1.72.0`), `vite` (`^8.3.0`), `@vitejs/plugin-react` (`^6.1.1`), and `oxlint` (`^1.81.0`).
   - Optional environment variable in `my-react-app/frontend_map/.env.local` (ignored by git via `.gitignore`, never committed): `VITE_GOOGLE_MAPS_API_KEY` for the optional Class Routes Google Map preview. Because Vite embeds `VITE_*` variables into the client bundle, restrict the key by website referrer and API; it is not a server-side secret, and no Google Routes API subscription or new npm dependency is required.
 
 ### 2.2 Server / Backend-as-a-Service (Firebase & External Services) Requirements
 Because the application uses a **serverless Backend-as-a-Service (BaaS)** architecture rather than a custom Node/SQL backend server, hosting, authentication, and real-time persistence run on Google Firebase paired with ArcGIS Online:
 
-- **Firebase Project (`emumap-c36a9`):** Configured via [firebase.json](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/firebase.json) and `.firebaserc`.
+- **Firebase Project (`emumap-c36a9`):** Configured via firebase.json= and `.firebaserc`.
 - **Firebase Authentication:**
   - **Anonymous Auth** enabled for zero-friction guest browsing (`signInAnonymously`).
   - **Email/Password Auth** enabled for persistent student accounts (`createUserWithEmailAndPassword`, `signInWithEmailAndPassword`, `updateProfile`, `signOut`).
 - **Cloud Firestore:**
-  - Real-time NoSQL document database configured with [firestore.rules](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/firestore.rules) (`allow read, write: if request.auth != null;`) and [firestore.indexes.json](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/firestore.indexes.json).
+  - Real-time NoSQL document database configured with firestore.rules (`allow read, write: if request.auth != null;`) and firestore.indexes.json.
   - Stores per-user profiles under `/artifacts/emu-campus-portal/users/{uid}/profile/student_data` and per-school public collections under `/artifacts/emu-campus-portal/public/data/{collection}`.
 - **Firebase Hosting & CI/CD:**
   - Serves static Vite production output (`my-react-app/frontend_map/dist`) with SPA rewrite rules (`**` -> `/index.html`).
@@ -47,7 +47,7 @@ Because the application uses a **serverless Backend-as-a-Service (BaaS)** archit
 - **ArcGIS Online GIS Services:**
   - Hosts EMU's handmade WebMap (`bf9349e436fd4cdca9f01a2b94390f81`) and U-M's `UM_Building_Footprints` FeatureServer (`services1.arcgis.com`).
 - **Offline Catalog Sync Source (Build-Time / Periodic):**
-  - Network access to EMU's Ellucian Banner 9 `StudentRegistrationSsb` endpoint (`bannerweb.oci.emich.edu`) when running `npm run sync:classes` ([fetch-emu-classes.mjs](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/scripts/fetch-emu-classes.mjs)).
+  - Network access to EMU's Ellucian Banner 9 `StudentRegistrationSsb` endpoint (`bannerweb.oci.emich.edu`) when running `npm run sync:classes` (fetch-emu-classes.mjs).
 - **Optional Google Maps Services (Class Routes):**
   - Optional Google Maps JavaScript API browser key (`VITE_GOOGLE_MAPS_API_KEY`) for rendering Class Routes building pins; external Google Maps Directions links (`/maps/dir/?api=1`) open separately without consuming the application's key or requiring the Google Routes API.
 
@@ -59,22 +59,22 @@ The application follows a **Split-Pane Spatial Workspace** paired with a **Regis
 
 1. **Always-Visible 50/50 Split-Pane Layout:**
    - The left pane acts as the student's **Task & Discovery Console** (`Events`, `Food`, `Classes`, `Attractions`, `POIs`, `Chats`, `REQUESTS`), while the right pane keeps the **Interactive ArcGIS Campus Map** anchored in view at all times (`md:w-1/2`).
-   - *Tie to Problem Statement:* Directly eliminates context switching between a schedule/event app and a separate map tab; clicking **Locate** on any item immediately animates the adjacent map without losing the user's current list or scroll position.
+   - Directly eliminates context switching between a schedule/event app and a separate map tab; clicking **Locate** on any item immediately animates the adjacent map without losing the user's current list or scroll position.
 2. **Unified Top Navigation & Context Switchers:**
    - A single persistent header holds the **School Selector**, **Campus Selector**, **Module Tabs**, **Auth Status**, and **XP/Level Progress**.
-   - *Tie to Problem Statement:* Keeps all university resources one click apart and enforces a consistent, predictable mental model across institutions and campuses.
+   - Keeps all university resources one click apart and enforces a consistent, predictable mental model across institutions and campuses.
 3. **Zero-Friction Guest Entry with Optional Account Sync:**
    - On launch, `App.jsx` automatically establishes an anonymous Firebase Auth session so Firestore security rules permit live browsing of events and chats right away, while clearly separating guest sessions from email/password accounts that persist schedules and XP across devices.
-   - *Tie to Problem Statement:* Lowers the barrier to entry ("user-friendly") so students can evaluate the map and catalog immediately before committing to account creation.
+   - Lowers the barrier to entry ("user-friendly") so students can evaluate the map and catalog immediately before committing to account creation.
 4. **Static Pre-Compiled Course Catalog + Local Client Filtering:**
    - Rather than scraping Banner live in the browser (which fails due to CORS and session-cookie constraints), `scripts/fetch-emu-classes.mjs` pre-fetches and normalizes all sections into static term JSON files (`public/data/classes-202710.json`, `classes-202720.json`) indexed by `catalog-index.json` and enriched with coordinates from `scripts/emu-buildings.json`.
-   - *Tie to Problem Statement:* Delivers instant sub-second search across 6,280 total sections (Fall 2026 + Winter 2027) and maps every physical class directly to campus building coordinates and floor diagrams (`BuildingFloorWidget`).
+   - Delivers instant sub-second search across 6,280 total sections (Fall 2026 + Winter 2027) and maps every physical class directly to campus building coordinates and floor diagrams (`BuildingFloorWidget`).
 5. **Modular School Data Registry (`src/data/`):**
    - `SCHOOLS` and `SCHOOL_DATA` decouple university-specific assets (ArcGIS layers, coordinates, aliases, dining, POIs, attractions, seed events, and floor parsers) from `App.jsx` presentation logic.
-   - *Tie to Problem Statement:* Preserves a unified UI while allowing new campuses (such as U-M Ann Arbor, Dearborn, and Flint) to plug into the same shared map and portal components.
+   - Preserves a unified UI while allowing new campuses (such as U-M Ann Arbor, Dearborn, and Flint) to plug into the same shared map and portal components.
 6. **Conditional Class Routes Subview (EMU):**
    - Rather than adding a separate top-level tab or duplicating schedule entry, **Class Routes** mounts conditionally inside **Classes → My EMU Class Schedule** via a header toggle (`showClassRoutes`) while preserving the semester switcher, ArcGIS map, Firestore persistence, and XP state.
-   - *Tie to Problem Statement:* Directly extends the existing schedule workspace with spatial-temporal transition checks between consecutive classes.
+   - Directly extends the existing schedule workspace with spatial-temporal transition checks between consecutive classes.
 
 ---
 
@@ -132,8 +132,6 @@ The application follows a **Split-Pane Spatial Workspace** paired with a **Regis
   - `gap = next.startMin - current.endMin`; negative gaps report overlaps, `gap < e.minutes` reports a potential late arrival, same-building transitions return `0 min · 0.00 mi · Same building (outdoor only)`, and external links target `https://www.google.com/maps/dir/?api=1` using coordinates or `${building}, Eastern Michigan University, Ypsilanti, MI`.
   - `ClassLocationMap` lazily loads `maps.googleapis.com/maps/api/js` via `googleRouting.mjs` (shared promise, 20-second timeout, `script.onerror` handling), deduplicates markers by `lat,lng`, and calls `fitBounds` when multiple buildings are present.
   - *Technical Limitations:* Estimates are heuristic outdoor approximations (excluding road/path geometry, live traffic, indoor room-to-room travel, and parking); `point()` reads class-level `lat`/`lng` only when the meeting building matches the class building; only consecutive sorted meetings are paired (online meetings can interrupt physical pairs); Google Maps loading failures are handled at the script level (live key/billing errors require browser testing); and the feature is currently gated to EMU (`selectedSchoolId === "emu"`).
-
-*(For team work allocation and git-blame-backed feature ownership, see [Implementation_Plan.md](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/Report/Implementation_Plan.md).)*
 
 ---
 

@@ -1,6 +1,6 @@
 # Interactive Campus Map — User Interface Design
 
-This document specifies the visual design system, spatial layout, interactive components, modals, and motion behaviors implemented across [index.html](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/index.html), [App.css](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/App.css), [index.css](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/index.css), [App.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/App.jsx), [ClassScheduleTimeline.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassScheduleTimeline.jsx), [BuildingFloorWidget.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/BuildingFloorWidget.jsx), [ClassRoutes.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassRoutes.jsx), and [ClassLocationMap.jsx](file:///Users/colinhart/COSC482W/Interactive_Campus_Map/my-react-app/frontend_map/src/components/ClassLocationMap.jsx).
+This document specifies the visual design system, spatial layout, interactive components, modals, and motion behaviors implemented across index.html, App.css, index.css, App.jsx, ClassScheduleTimeline.jsx, BuildingFloorWidget.jsx, ClassRoutes.jsx, and ClassLocationMap.jsx.
 
 ---
 

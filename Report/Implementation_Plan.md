@@ -26,7 +26,7 @@ This document serves as the project's **Implementation Plan**, detailing the pha
   - Bootstrapped the Vite + React SPA configuration (`package.json`, `vite.config.js`, `index.html`, `src/main.jsx`).
 
 ### Phase 2: Initial Portal Layout, Handmade ArcGIS Map & Firebase/CI-CD Foundation (Nov 12 – Nov 19, 2026)
-- **Owners:** Josh (initial website layout, handmade EMU campus ArcGIS overlay, ArcGIS API configuration) & Chase Kowalsky (Firebase architecture, GitHub Actions CI/CD, dependency/CSS/alias fixes)
+- **Owners:** Joshua Sell & Chase Kowalsky
 - **Commits:** `a1f24a3`, `f9b5f8b`, `8dea4ab`, `f76a948`, `6d4f9fe`, `87e871f`, `5aec220`, `4870ff7`, `07bc246`, `5634ffe`, `0439de4`
 - **Deliverables:**
   - Established the 50/50 split-pane layout (`Events`, `Food`, `Classes`, `Attractions`, `POIs`, `Chats`, `REQUESTS`, Swoop Buddy, XP leveling, and modals).
@@ -34,7 +34,7 @@ This document serves as the project's **Implementation Plan**, detailing the pha
   - Provisioned Firebase project `emumap-c36a9` (Auth, Firestore rules/indexes, Hosting) and wired GitHub Actions workflows for automatic PR preview channels and live `main` deployments.
 
 ### Phase 3: Course Catalog Pipeline, 7-Day Timeline, Attractions & Term Schedules (Nov 27, 2026)
-- **Owner:** Colin / `colinhart2004` (`1cc20b5`, `d26e795`, `5ab0e63`, `342f72c`, `f86f01e`, `77b5a53`, `a6ed5a5`)
+- **Owner:** Colin Hart (`1cc20b5`, `d26e795`, `5ab0e63`, `342f72c`, `f86f01e`, `77b5a53`, `a6ed5a5`)
 - **Deliverables:**
   - Built `scripts/fetch-emu-classes.mjs` and `scripts/emu-buildings.json` to harvest Fall 2026 (`3,174` sections) and Winter 2027 (`3,106` sections) from Banner SSB with `0` unmapped buildings, paired with live course search in `App.jsx`.
   - Replaced the flat class list with `ClassScheduleTimeline.jsx` (7-day hourly grid, overlap packing, Timeline/List toggle, Async/TBA list).
@@ -49,13 +49,13 @@ This document serves as the project's **Implementation Plan**, detailing the pha
   - Simplified floor widget display text and fixed sticky day header stacking (`isolate` + `z-index` layering).
 
 ### Phase 5: Multi-School Capabilities & University of Michigan Integration (Dec 3, 2026)
-- **Owner:** `EliBailey8979` (`40fe52b`)
+- **Owner:** Eli Bailey (`40fe52b`)
 - **Deliverables:**
   - Extracted school-specific data into `src/data/schools.js`, `src/data/index.js`, `src/data/emu/*`, and `src/data/umich/*`.
   - Added University of Michigan (`Ann Arbor`, `Dearborn`, `Flint`), dynamic `FeatureLayer` visibility switching on the shared ArcGIS `WebMap`, U-M dining/POIs/Ann Arbor attractions, and school-namespaced Firestore collections and `savedSchedulesBySchool`.
 
 ### Phase 6: Class-to-Class Travel Planning & Routing Integration (Dec 7, 2026)
-- **Owner:** Mark Word / `Mar3usW` (`54bd883`, `1c78ae2`)
+- **Owner:** Mark Word (`54bd883`, `1c78ae2`)
 - **Deliverables:**
   - Built `ClassRoutes.jsx` (chronological weekday meeting pairing, Haversine + detour travel time estimation, overlap/late-arrival flagging, and external Google Maps directions links).
   - Built `ClassLocationMap.jsx` and `googleRouting.mjs` for optional, lazily loaded Google Maps JavaScript API building markers with graceful fallback when `VITE_GOOGLE_MAPS_API_KEY` is unconfigured.
@@ -68,13 +68,13 @@ This document serves as the project's **Implementation Plan**, detailing the pha
 | Application Feature | Primary Owner(s) |
 | :--- | :--- |
 | Handmade EMU Campus ArcGIS Map Overlay (`bf9349e436fd4cdca9f01a2b94390f81`) | Josh |
-| ArcGIS JS SDK (`4.30`) Integration & Initial Portal Layout | Josh, Chase Kowalsky (alias/CSS fixes) |
-| Firebase Architecture (Auth, Firestore Rules/Indexes, Hosting) | Chase Kowalsky |
-| GitHub Actions CI/CD Workflows (`merge` & `pull_request`) | Chase Kowalsky |
-| Events, Requests Queue, Food, POIs, Chats, XP, Swoop Buddy, Destroy Easter Egg | Josh (initial layout), Chase Kowalsky (refinements), `EliBailey8979` (multi-school scoping) |
-| EMU Banner SSB Catalog Pipeline & Live Course Search | Colin / `colinhart2004` |
-| 7-Day Weekly Class Schedule Timeline & Per-Term Tracking | Colin / `colinhart2004`, William Wright (z-index fix) |
-| Attractions Switcher (`Campus` / `Ypsi`) & 3s Blinking Map Beacon | Colin / `colinhart2004` |
-| Building Floor Widget (`BuildingFloorWidget`) & Room Parser (`buildingFloors.js`) | William Wright |
-| Multi-School Registry & University of Michigan (`Ann Arbor`, `Dearborn`, `Flint`) | `EliBailey8979` |
-| Class Routes (Travel Time Estimation, Google Map Locations & Directions) | Mark Word / `Mar3usW` |
+| ArcGIS JS SDK (`4.30`) Integration & Initial Portal Layout | Josh, Chase (alias/CSS fixes) |
+| Firebase Architecture (Auth, Firestore Rules/Indexes, Hosting) | Chase |
+| GitHub Actions CI/CD Workflows (`merge` & `pull_request`) | Chase |
+| Events, Requests Queue, Food, POIs, Chats, XP, Swoop Buddy, Destroy Easter Egg | Josh (initial layout), Chase (refinements), Eli  (multi-school scoping) |
+| EMU Banner SSB Catalog Pipeline & Live Course Search | Colin |
+| 7-Day Weekly Class Schedule Timeline & Per-Term Tracking | Colin, William (z-index fix) |
+| Attractions Switcher (`Campus` / `Ypsi`) & 3s Blinking Map Beacon | Colin |
+| Building Floor Widget (`BuildingFloorWidget`) & Room Parser (`buildingFloors.js`) | William |
+| Multi-School Registry & University of Michigan (`Ann Arbor`, `Dearborn`, `Flint`) | Eli |
+| Class Routes (Travel Time Estimation, Google Map Locations & Directions) | Mark |
